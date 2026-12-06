@@ -1,0 +1,24 @@
+{
+  "last_run_utc": "2026-12-06T15:45:23.256256+00:00",
+  "status": "gate_failed",
+  "new_rows_added": 40,
+  "expired_rows_removed": 0,
+  "gate_passed": false,
+  "deployed_version": null,
+  "metrics": {
+    "macro_f1": 0.6333,
+    "total_samples": 64,
+    "train_samples": 51,
+    "test_samples": 13,
+    "class_distribution": {
+      "LOW": 31,
+      "HIGH": 18,
+      "MEDIUM": 15
+    },
+    "per_class_f1": {
+      "HIGH": 0.6667,
+      "LOW": 0.8333,
+      "MEDIUM": 0.4
+    }
+  }
+}
