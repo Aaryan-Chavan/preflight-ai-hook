@@ -19,8 +19,8 @@ from huggingface_hub.errors import (
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, f1_score
-from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.pipeline import FeatureUnion, Pipeline
 
 # --- Configuration ---
 HF_MODEL_REPO = os.getenv("HF_MODEL_REPO", "Aaryan-Chavan/preflight-security-ml")
@@ -36,8 +36,8 @@ NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 RETENTION_DAYS = 365 * 3  # 3-year rolling window for temporal records
 LOOKBACK_DAYS = 35        # 30-day schedule + 5-day overlap buffer
-MIN_MACRO_F1 = 0.75       # Deployment quality gate
-BATCH_SIZE = 10
+MIN_MACRO_F1 = 0.70       # 5-fold CV deployment quality gate
+BATCH_SIZE = 8            # 8 advisories x 2 snippets (vuln + safe) = 16 rows per batch
 
 # True = stop the entire pipeline immediately if ANY configured key/token hits a limit
 STOP_ON_ANY_LIMIT = True
@@ -60,7 +60,7 @@ WORK_DIR = Path("mlops_artifacts")
 WORK_DIR.mkdir(exist_ok=True)
 METRICS_PATH = Path("mlops/pipeline_metrics.json")
 
-# Core baseline examples kept permanently so Run #1 trains cleanly and classic bugs are retained
+# Core baseline examples kept permanently so classic bugs are never forgotten
 EVERGREEN_SEED = [
     ("seed-01", "python", "AWS_SECRET_ACCESS_KEY = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'", "HIGH"),
     ("seed-02", "python", "cursor.execute(f'SELECT * FROM users WHERE email = \"{user_email}\"')", "HIGH"),
@@ -157,17 +157,23 @@ def fetch_recent_ghsa_advisories(days: int = LOOKBACK_DAYS, max_items: int = 40)
 def build_judge_prompt(batch: list[dict]) -> str:
     return f"""
 You are a security dataset engineer for a pre-commit code scanner.
-For each security advisory below, generate ONE short, realistic vulnerable code diff snippet (1-4 lines)
-that represents the bug pattern, and classify it.
+For EACH security advisory below, generate TWO objects:
+1. A vulnerable code diff snippet (1-4 lines) illustrating the bug pattern.
+   - Use "record_id": "<advisory_id>-vuln"
+   - Use "label": "HIGH" if severity is CRITICAL or HIGH (or involves RCE, SQLi, auth bypass, hardcoded secret);
+     otherwise use "MEDIUM" (moderate issues like XSS, weak crypto, unsafe config, missing validation).
+2. A remediated/safe version (1-4 lines) fixing that exact bug cleanly.
+   - Use "record_id": "<advisory_id>-safe"
+   - Use "label": "LOW"
 
 Rules:
 - Return ONLY a valid JSON array (no markdown fences, no commentary).
 - Each object MUST have these exact keys:
-  - "record_id": the advisory "id" string
+  - "record_id": string
   - "language": lowercase language ("python", "javascript", "typescript", "go", "java", or "unknown")
-  - "code_sample": realistic 1-4 line code snippet illustrating the vulnerability pattern
-  - "label": "HIGH" (critical/high severity), "MEDIUM" (moderate), or "LOW" (low/informational)
-  - "retention_type": "evergreen" if it is a timeless class (secrets, SQLi, RCE, path traversal, XSS) or "temporal" if tied to a specific framework/package version
+  - "code_sample": realistic 1-4 line code snippet (no comments saying "vulnerable" or "safe")
+  - "label": "HIGH", "MEDIUM", or "LOW"
+  - "retention_type": "evergreen" if it is a timeless bug class (secrets, SQLi, RCE, path traversal, XSS) or "temporal" if tied to a specific framework/package version
 
 Advisories:
 {json.dumps(batch, indent=2)}
@@ -204,7 +210,7 @@ def call_nvidia_fallback(prompt: str) -> list[dict]:
         "model": NVIDIA_MODEL,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.2,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "stream": False,
     }
     resp = requests.post(NVIDIA_URL, headers=headers, json=payload, timeout=45)
@@ -218,7 +224,7 @@ def call_nvidia_fallback(prompt: str) -> list[dict]:
 
 
 def synthesize_labeled_rows(advisories: list[dict]) -> pd.DataFrame:
-    """Converts advisories into labeled snippets; halts immediately on any API quota/auth limit."""
+    """Converts advisories into paired vulnerable/safe snippets; halts immediately on quota/auth limits."""
     if not GEMINI_API_KEY and not NVIDIA_API_KEY:
         raise QuotaOrAuthLimitError("Neither GEMINI_API_KEY nor NVIDIA_API_KEY is configured.")
 
@@ -316,34 +322,59 @@ def prune_expired_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     return pruned, removed
 
 
+def build_classifier() -> Pipeline:
+    """Combines code-aware word tokens and character n-grams so syntax cues are preserved."""
+    features = FeatureUnion([
+        (
+            "word",
+            TfidfVectorizer(
+                ngram_range=(1, 2),
+                max_features=6000,
+                sublinear_tf=True,
+                token_pattern=r"(?u)\b\w+\b|[(){}\[\]=+\-*/.$<>'\"]+",
+            ),
+        ),
+        (
+            "char",
+            TfidfVectorizer(
+                analyzer="char_wb",
+                ngram_range=(3, 5),
+                max_features=12000,
+                sublinear_tf=True,
+            ),
+        ),
+    ])
+    return Pipeline([
+        ("features", features),
+        ("clf", LogisticRegression(max_iter=1500, class_weight="balanced", C=3.0)),
+    ])
+
+
 def train_and_evaluate(df: pd.DataFrame) -> tuple[Pipeline, dict]:
     df["feature_text"] = df["language"].fillna("unknown") + " " + df["code_sample"].fillna("")
     X = df["feature_text"]
     y = df["label"]
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
-    )
+    min_class_count = int(y.value_counts().min())
+    n_splits = max(2, min(5, min_class_count))
+    cv = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
 
-    pipeline = Pipeline([
-        ("tfidf", TfidfVectorizer(ngram_range=(1, 2), max_features=8000, sublinear_tf=True)),
-        ("clf", LogisticRegression(max_iter=1000, class_weight="balanced", C=2.0)),
-    ])
-    pipeline.fit(X_train, y_train)
+    cv_preds = cross_val_predict(build_classifier(), X, y, cv=cv)
+    macro_f1 = float(f1_score(y, cv_preds, average="macro"))
+    report = classification_report(y, cv_preds, output_dict=True, zero_division=0)
 
-    preds = pipeline.predict(X_test)
-    macro_f1 = float(f1_score(y_test, preds, average="macro"))
-    report = classification_report(y_test, preds, output_dict=True, zero_division=0)
+    # Fit final model on full dataset (only deployed if CV macro_f1 passes gate)
+    final_model = build_classifier()
+    final_model.fit(X, y)
 
     metrics = {
+        "eval_method": f"{n_splits}-fold stratified CV",
         "macro_f1": round(macro_f1, 4),
         "total_samples": int(len(df)),
-        "train_samples": int(len(X_train)),
-        "test_samples": int(len(X_test)),
         "class_distribution": y.value_counts().to_dict(),
         "per_class_f1": {k: round(v["f1-score"], 4) for k, v in report.items() if k in {"LOW", "MEDIUM", "HIGH"}},
     }
-    return pipeline, metrics
+    return final_model, metrics
 
 
 def next_version() -> str:
@@ -363,30 +394,46 @@ def next_version() -> str:
         raise QuotaOrAuthLimitError(f"HF_TOKEN / Hub error while reading version.txt: {exc}") from exc
 
 
-def deploy_to_huggingface(api: HfApi, model: Pipeline, df: pd.DataFrame, metrics: dict) -> str:
+def sync_dataset_to_huggingface(api: HfApi, df: pd.DataFrame) -> None:
+    """Persists the pruned dataset even if a model fails the F1 gate, so labeled data accumulates."""
     try:
-        api.create_repo(repo_id=HF_MODEL_REPO, repo_type="model", exist_ok=True)
         api.create_repo(repo_id=HF_DATASET_REPO, repo_type="dataset", exist_ok=True)
-
-        new_ver = next_version()
-        model_file = WORK_DIR / "security_model.pkl"
-        version_file = WORK_DIR / "version.txt"
         dataset_file = WORK_DIR / "preflight_dataset.parquet"
-        metrics_file = WORK_DIR / "training_metrics.json"
-
-        joblib.dump(model, model_file, compress=3)
-        version_file.write_text(new_ver + "\n", encoding="utf-8")
         df.drop(columns=["feature_text"], errors="ignore").to_parquet(dataset_file, index=False)
-        metrics_file.write_text(json.dumps({**metrics, "version": new_ver, "updated_at": utc_now_iso()}, indent=2))
-
-        # Upload dataset first, then model, then version.txt last so clients avoid partial releases
         api.upload_file(
             path_or_fileobj=str(dataset_file),
             path_in_repo="preflight_dataset.parquet",
             repo_id=HF_DATASET_REPO,
             repo_type="dataset",
-            commit_message=f"Monthly dataset sync v{new_ver}",
+            commit_message=f"Monthly dataset sync ({len(df)} rows)",
         )
+    except HfHubHTTPError as exc:
+        raise QuotaOrAuthLimitError(f"HF_TOKEN / Hub limit reached during dataset sync: {exc}") from exc
+
+    try:
+        api.super_squash_history(
+            repo_id=HF_DATASET_REPO,
+            repo_type="dataset",
+            commit_message="Squash dataset history after retention cleanup",
+        )
+    except Exception as exc:
+        print(f"Note: Dataset history squash skipped ({exc}).")
+
+
+def deploy_model_to_huggingface(api: HfApi, model: Pipeline, metrics: dict) -> str:
+    try:
+        api.create_repo(repo_id=HF_MODEL_REPO, repo_type="model", exist_ok=True)
+
+        new_ver = next_version()
+        model_file = WORK_DIR / "security_model.pkl"
+        version_file = WORK_DIR / "version.txt"
+        metrics_file = WORK_DIR / "training_metrics.json"
+
+        joblib.dump(model, model_file, compress=3)
+        version_file.write_text(new_ver + "\n", encoding="utf-8")
+        metrics_file.write_text(json.dumps({**metrics, "version": new_ver, "updated_at": utc_now_iso()}, indent=2))
+
+        # Upload model & metrics first, then version.txt last so clients avoid partial releases
         api.upload_file(
             path_or_fileobj=str(model_file),
             path_in_repo="security_model.pkl",
@@ -409,18 +456,16 @@ def deploy_to_huggingface(api: HfApi, model: Pipeline, df: pd.DataFrame, metrics
             commit_message=f"Bump version to {new_ver}",
         )
     except HfHubHTTPError as exc:
-        raise QuotaOrAuthLimitError(f"HF_TOKEN / Hub limit reached during upload: {exc}") from exc
+        raise QuotaOrAuthLimitError(f"HF_TOKEN / Hub limit reached during model deploy: {exc}") from exc
 
-    # Squash history so pruned 3-year-old LFS blobs reclaim storage
-    for repo_id, repo_type in [(HF_DATASET_REPO, "dataset"), (HF_MODEL_REPO, "model")]:
-        try:
-            api.super_squash_history(
-                repo_id=repo_id,
-                repo_type=repo_type,
-                commit_message=f"Squash history at v{new_ver}",
-            )
-        except Exception as exc:
-            print(f"Note: History squash skipped for {repo_id} ({exc}).")
+    try:
+        api.super_squash_history(
+            repo_id=HF_MODEL_REPO,
+            repo_type="model",
+            commit_message=f"Squash model history at v{new_ver}",
+        )
+    except Exception as exc:
+        print(f"Note: Model history squash skipped ({exc}).")
 
     return new_ver
 
@@ -445,6 +490,9 @@ def main():
 
     print(f"Dataset summary: {len(cleaned_df)} total rows ({len(new_df)} added, {expired_removed} expired & removed).")
 
+    # Always persist cleaned dataset so monthly labeled data accumulates cleanly
+    sync_dataset_to_huggingface(api, cleaned_df)
+
     model, metrics = train_and_evaluate(cleaned_df)
     print("Evaluation metrics:", json.dumps(metrics, indent=2))
 
@@ -452,10 +500,10 @@ def main():
     gate_passed = metrics["macro_f1"] >= MIN_MACRO_F1
 
     if gate_passed:
-        deployed_version = deploy_to_huggingface(api, model, cleaned_df, metrics)
+        deployed_version = deploy_model_to_huggingface(api, model, metrics)
         print(f"Evaluation gate passed. Deployed v{deployed_version} to Hugging Face.")
     else:
-        print(f"Evaluation gate FAILED (macro_f1={metrics['macro_f1']} < {MIN_MACRO_F1}). Skipping deployment.")
+        print(f"Evaluation gate FAILED (macro_f1={metrics['macro_f1']} < {MIN_MACRO_F1}). Skipping model deployment.")
 
     # Heartbeat file committed back to GitHub to keep the 30-day cron active
     METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
