@@ -16,7 +16,7 @@ from huggingface_hub.errors import (
     HfHubHTTPError,
     RepositoryNotFoundError,
 )
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, f1_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
@@ -36,8 +36,8 @@ NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 RETENTION_DAYS = 365 * 3  # 3-year rolling window for temporal records
 LOOKBACK_DAYS = 35        # 30-day schedule + 5-day overlap buffer
-MIN_MACRO_F1 = 0.70       # 5-fold CV deployment quality gate
-BATCH_SIZE = 8            # 8 advisories x 2 snippets (vuln + safe) = 16 rows per batch
+MIN_MACRO_F1 = 0.75       # 5-fold CV deployment quality gate
+BATCH_SIZE = 8            # 8 advisories x 2 independent snippets = 16 rows per batch
 
 # True = stop the entire pipeline immediately if ANY configured key/token hits a limit
 STOP_ON_ANY_LIMIT = True
@@ -60,32 +60,52 @@ WORK_DIR = Path("mlops_artifacts")
 WORK_DIR.mkdir(exist_ok=True)
 METRICS_PATH = Path("mlops/pipeline_metrics.json")
 
-# Core baseline examples kept permanently so classic bugs are never forgotten
+# Pure scikit-learn vocabulary of high-signal risky & safe code tokens (joblib-safe)
+SECURITY_SIGNAL_VOCAB = [
+    "eval", "exec", "system", "popen", "shell", "pickle", "loads", "yaml",
+    "unsafe", "verify", "false", "md5", "sha1", "innerhtml", "dangerouslysetinnerhtml",
+    "password", "secret", "apikey", "api_key", "token", "aws_secret_access_key",
+    "debug", "select", "insert", "delete", "drop", "execute", "query",
+    "child_process", "subprocess", "chmod", "chown", "rm", "rf", "cors",
+    "environ", "getenv", "bcrypt", "argon2", "textcontent", "prepared",
+    "parameterized", "escape", "sanitize", "validate", "hmac", "secrets",
+    "logging", "logger", "pytest", "unittest", "typing", "dataclass",
+]
+
+# Balanced evergreen baseline kept permanently so classic security patterns are retained
 EVERGREEN_SEED = [
-    ("seed-01", "python", "AWS_SECRET_ACCESS_KEY = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'", "HIGH"),
-    ("seed-02", "python", "cursor.execute(f'SELECT * FROM users WHERE email = \"{user_email}\"')", "HIGH"),
-    ("seed-03", "javascript", "const stripeKey = 'sk_" + "live_51H8xYzAbCdEfGhIjKlMnOpQrStUvWxYz';", "HIGH"),
-    ("seed-04", "python", "os.system('rm -rf ' + user_supplied_path)", "HIGH"),
-    ("seed-05", "javascript", "eval(req.body.expression);", "HIGH"),
-    ("seed-06", "python", "db_password = 'ProdPassword2026!'", "HIGH"),
-    ("seed-07", "javascript", "child_process.exec(`grep ${req.query.term} /var/log/app.log`)", "HIGH"),
-    ("seed-08", "python", "pickle.loads(request.data)", "HIGH"),
-    ("seed-09", "python", "requests.get(url, verify=False)", "MEDIUM"),
-    ("seed-10", "javascript", "res.header('Access-Control-Allow-Origin', '*');", "MEDIUM"),
-    ("seed-11", "python", "hashlib.md5(password.encode()).hexdigest()", "MEDIUM"),
-    ("seed-12", "javascript", "document.getElementById('out').innerHTML = userBio;", "MEDIUM"),
-    ("seed-13", "python", "app.run(host='0.0.0.0', debug=True)", "MEDIUM"),
-    ("seed-14", "javascript", "const token = jwt.sign(payload, 'default_secret');", "MEDIUM"),
-    ("seed-15", "python", "subprocess.Popen(cmd, shell=True)", "MEDIUM"),
-    ("seed-16", "javascript", "fetch(apiUrl).then(r => r.json()); // unhandled rejection", "MEDIUM"),
-    ("seed-17", "python", "api_key = os.environ.get('GEMINI_API_KEY')", "LOW"),
-    ("seed-18", "python", "cursor.execute('SELECT * FROM users WHERE id = %s', (user_id,))", "LOW"),
-    ("seed-19", "javascript", "const hash = await bcrypt.hash(password, 12);", "LOW"),
-    ("seed-20", "python", "def add_numbers(a: int, b: int) -> int: return a + b", "LOW"),
-    ("seed-21", "javascript", "element.textContent = userComment;", "LOW"),
-    ("seed-22", "python", "with open(safe_path, 'r', encoding='utf-8') as f: data = json.load(f)", "LOW"),
-    ("seed-23", "javascript", "try { await saveRecord(row); } catch (err) { logger.error(err); }", "LOW"),
-    ("seed-24", "python", "subprocess.run(['git', 'status'], check=True, capture_output=True)", "LOW"),
+    ("seed-01", "python", "AWS_SECRET_ACCESS_KEY = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'", "RISKY"),
+    ("seed-02", "python", "cursor.execute(f'SELECT * FROM users WHERE email = \"{user_email}\"')", "RISKY"),
+    ("seed-03", "javascript", "const stripeKey = 'sk_" + "live_51H8xYzAbCdEfGhIjKlMnOpQrStUvWxYz';", "RISKY"),
+    ("seed-04", "python", "os.system('rm -rf ' + user_supplied_path)", "RISKY"),
+    ("seed-05", "javascript", "eval(req.body.expression);", "RISKY"),
+    ("seed-06", "python", "db_password = 'ProdPassword2026!'", "RISKY"),
+    ("seed-07", "javascript", "child_process.exec(`grep ${req.query.term} /var/log/app.log`)", "RISKY"),
+    ("seed-08", "python", "pickle.loads(request.data)", "RISKY"),
+    ("seed-09", "python", "requests.get(url, verify=False)", "RISKY"),
+    ("seed-10", "javascript", "res.header('Access-Control-Allow-Origin', '*');", "RISKY"),
+    ("seed-11", "python", "hashlib.md5(password.encode()).hexdigest()", "RISKY"),
+    ("seed-12", "javascript", "document.getElementById('out').innerHTML = userBio;", "RISKY"),
+    ("seed-13", "python", "app.run(host='0.0.0.0', debug=True)", "RISKY"),
+    ("seed-14", "javascript", "const token = jwt.sign(payload, 'default_secret');", "RISKY"),
+    ("seed-15", "python", "subprocess.Popen(cmd, shell=True)", "RISKY"),
+    ("seed-16", "python", "yaml.load(raw_config, Loader=yaml.Loader)", "RISKY"),
+    ("seed-17", "python", "api_key = os.environ.get('GEMINI_API_KEY')", "SAFE"),
+    ("seed-18", "python", "cursor.execute('SELECT * FROM users WHERE id = %s', (user_id,))", "SAFE"),
+    ("seed-19", "javascript", "const hash = await bcrypt.hash(password, 12);", "SAFE"),
+    ("seed-20", "python", "def add_numbers(a: int, b: int) -> int: return a + b", "SAFE"),
+    ("seed-21", "javascript", "element.textContent = userComment;", "SAFE"),
+    ("seed-22", "python", "with open(safe_path, 'r', encoding='utf-8') as f: data = json.load(f)", "SAFE"),
+    ("seed-23", "javascript", "try { await saveRecord(row); } catch (err) { logger.error(err); }", "SAFE"),
+    ("seed-24", "python", "subprocess.run(['git', 'status'], check=True, capture_output=True)", "SAFE"),
+    ("seed-25", "python", "config = yaml.safe_load(raw_text)", "SAFE"),
+    ("seed-26", "python", "token = secrets.token_urlsafe(32)", "SAFE"),
+    ("seed-27", "javascript", "const total = items.reduce((sum, item) => sum + item.price, 0);", "SAFE"),
+    ("seed-28", "python", "return [row.strip().lower() for row in lines if row.strip()]", "SAFE"),
+    ("seed-29", "javascript", "const url = new URL(inputUrl); if (url.protocol !== 'https:') throw new Error('Invalid');", "SAFE"),
+    ("seed-30", "python", "hmac.compare_digest(computed_sig, provided_sig)", "SAFE"),
+    ("seed-31", "javascript", "res.status(200).json({ status: 'ok', count: records.length });", "SAFE"),
+    ("seed-32", "python", "logger.info('Processed %d records in %.2fs', count, elapsed)", "SAFE"),
 ]
 
 
@@ -95,6 +115,16 @@ class QuotaOrAuthLimitError(RuntimeError):
 
 def utc_now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def normalize_label(raw_label: str) -> str:
+    """Maps legacy 3-class labels and binary labels onto RISKY / SAFE."""
+    val = str(raw_label or "").strip().upper()
+    if val in {"RISKY", "HIGH", "MEDIUM", "CRITICAL"}:
+        return "RISKY"
+    if val in {"SAFE", "LOW"}:
+        return "SAFE"
+    return ""
 
 
 def is_limit_or_auth_error(exc: Exception) -> bool:
@@ -157,23 +187,25 @@ def fetch_recent_ghsa_advisories(days: int = LOOKBACK_DAYS, max_items: int = 40)
 def build_judge_prompt(batch: list[dict]) -> str:
     return f"""
 You are a security dataset engineer for a pre-commit code scanner.
-For EACH security advisory below, generate TWO objects:
-1. A vulnerable code diff snippet (1-4 lines) illustrating the bug pattern.
-   - Use "record_id": "<advisory_id>-vuln"
-   - Use "label": "HIGH" if severity is CRITICAL or HIGH (or involves RCE, SQLi, auth bypass, hardcoded secret);
-     otherwise use "MEDIUM" (moderate issues like XSS, weak crypto, unsafe config, missing validation).
-2. A remediated/safe version (1-4 lines) fixing that exact bug cleanly.
-   - Use "record_id": "<advisory_id>-safe"
-   - Use "label": "LOW"
+For EACH security advisory below, generate TWO INDEPENDENT objects:
+1. A vulnerable code snippet (1-4 lines) illustrating the security bug pattern from the advisory.
+   - "record_id": "<advisory_id>-risky"
+   - "label": "RISKY"
+2. A COMPLETELY UNRELATED, ordinary clean/safe code snippet (1-4 lines) in the same language
+   (e.g., data formatting, math helper, logging, parameterized query, env lookup, unit test)
+   using DIFFERENT variable names and logic so it does NOT resemble the vulnerable snippet.
+   - "record_id": "<advisory_id>-clean"
+   - "label": "SAFE"
 
 Rules:
 - Return ONLY a valid JSON array (no markdown fences, no commentary).
+- Do NOT put comments like "vulnerable" or "safe" inside code_sample.
 - Each object MUST have these exact keys:
   - "record_id": string
   - "language": lowercase language ("python", "javascript", "typescript", "go", "java", or "unknown")
-  - "code_sample": realistic 1-4 line code snippet (no comments saying "vulnerable" or "safe")
-  - "label": "HIGH", "MEDIUM", or "LOW"
-  - "retention_type": "evergreen" if it is a timeless bug class (secrets, SQLi, RCE, path traversal, XSS) or "temporal" if tied to a specific framework/package version
+  - "code_sample": realistic 1-4 line code snippet
+  - "label": "RISKY" or "SAFE"
+  - "retention_type": "evergreen" if timeless (secrets, SQLi, RCE, path traversal, XSS, clean utility) or "temporal" if tied to a specific framework/package version
 
 Advisories:
 {json.dumps(batch, indent=2)}
@@ -224,7 +256,7 @@ def call_nvidia_fallback(prompt: str) -> list[dict]:
 
 
 def synthesize_labeled_rows(advisories: list[dict]) -> pd.DataFrame:
-    """Converts advisories into paired vulnerable/safe snippets; halts immediately on quota/auth limits."""
+    """Converts advisories into independent RISKY and SAFE snippets; halts immediately on quota/auth limits."""
     if not GEMINI_API_KEY and not NVIDIA_API_KEY:
         raise QuotaOrAuthLimitError("Neither GEMINI_API_KEY nor NVIDIA_API_KEY is configured.")
 
@@ -259,9 +291,9 @@ def synthesize_labeled_rows(advisories: list[dict]) -> pd.DataFrame:
                 print(f"NVIDIA fallback batch {i // BATCH_SIZE + 1} failed ({exc}); skipping batch.")
 
         for item in parsed:
-            label = str(item.get("label", "")).upper()
+            label = normalize_label(item.get("label", ""))
             code = str(item.get("code_sample", "")).strip()
-            if label not in {"LOW", "MEDIUM", "HIGH"} or len(code) < 8:
+            if label not in {"RISKY", "SAFE"} or len(code) < 8:
                 continue
             retention = item.get("retention_type", "temporal")
             if retention not in {"evergreen", "temporal"}:
@@ -282,6 +314,21 @@ def synthesize_labeled_rows(advisories: list[dict]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def build_seed_df() -> pd.DataFrame:
+    now = utc_now_iso()
+    return pd.DataFrame([
+        {
+            "record_id": rid,
+            "language": lang,
+            "code_sample": code,
+            "label": label,
+            "retention_type": "evergreen",
+            "ingested_at": now,
+        }
+        for rid, lang, code, label in EVERGREEN_SEED
+    ])
+
+
 def load_existing_dataset() -> pd.DataFrame:
     """Loads Parquet dataset from HF; initializes seed ONLY if repo/file does not exist yet."""
     try:
@@ -292,22 +339,15 @@ def load_existing_dataset() -> pd.DataFrame:
             token=HF_TOKEN,
         )
         df = pd.read_parquet(local_parquet)
-        print(f"Loaded existing dataset from Hugging Face: {len(df)} rows.")
+        # Drop legacy near-duplicate paired rows from earlier experiment if present
+        df = df[~df["record_id"].astype(str).str.endswith("-safe")].copy()
+        df["label"] = df["label"].map(normalize_label)
+        df = df[df["label"].isin({"RISKY", "SAFE"})].copy()
+        print(f"Loaded existing dataset from Hugging Face: {len(df)} clean rows.")
         return df
     except (RepositoryNotFoundError, EntryNotFoundError):
         print("No existing HF dataset found (first run). Initializing with evergreen seed.")
-        now = utc_now_iso()
-        return pd.DataFrame([
-            {
-                "record_id": rid,
-                "language": lang,
-                "code_sample": code,
-                "label": label,
-                "retention_type": "evergreen",
-                "ingested_at": now,
-            }
-            for rid, lang, code, label in EVERGREEN_SEED
-        ])
+        return build_seed_df()
     except HfHubHTTPError as exc:
         raise QuotaOrAuthLimitError(f"HF_TOKEN / Hub error while loading dataset: {exc}") from exc
 
@@ -323,7 +363,7 @@ def prune_expired_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
 
 
 def build_classifier() -> Pipeline:
-    """Combines code-aware word tokens and character n-grams so syntax cues are preserved."""
+    """Pure scikit-learn FeatureUnion (word TF-IDF + char TF-IDF + security signal vocab)."""
     features = FeatureUnion([
         (
             "word",
@@ -343,10 +383,18 @@ def build_classifier() -> Pipeline:
                 sublinear_tf=True,
             ),
         ),
+        (
+            "signals",
+            CountVectorizer(
+                vocabulary=SECURITY_SIGNAL_VOCAB,
+                binary=True,
+                lowercase=True,
+            ),
+        ),
     ])
     return Pipeline([
         ("features", features),
-        ("clf", LogisticRegression(max_iter=1500, class_weight="balanced", C=3.0)),
+        ("clf", LogisticRegression(max_iter=1500, class_weight="balanced", C=2.0)),
     ])
 
 
@@ -369,10 +417,11 @@ def train_and_evaluate(df: pd.DataFrame) -> tuple[Pipeline, dict]:
 
     metrics = {
         "eval_method": f"{n_splits}-fold stratified CV",
+        "target_type": "binary (RISKY vs SAFE)",
         "macro_f1": round(macro_f1, 4),
         "total_samples": int(len(df)),
         "class_distribution": y.value_counts().to_dict(),
-        "per_class_f1": {k: round(v["f1-score"], 4) for k, v in report.items() if k in {"LOW", "MEDIUM", "HIGH"}},
+        "per_class_f1": {k: round(v["f1-score"], 4) for k, v in report.items() if k in {"RISKY", "SAFE"}},
     }
     return final_model, metrics
 
@@ -478,19 +527,22 @@ def main():
     verify_hf_token(api)
 
     existing_df = load_existing_dataset()
+    seed_df = build_seed_df()
     advisories = fetch_recent_ghsa_advisories()
     new_df = synthesize_labeled_rows(advisories) if advisories else pd.DataFrame()
 
     if advisories and new_df.empty:
         raise QuotaOrAuthLimitError("Advisories were fetched but 0 rows were labeled; halting to prevent stale deployment.")
 
-    combined = pd.concat([existing_df, new_df], ignore_index=True) if not new_df.empty else existing_df.copy()
+    frames = [seed_df, existing_df]
+    if not new_df.empty:
+        frames.append(new_df)
+    combined = pd.concat(frames, ignore_index=True)
     combined = combined.drop_duplicates(subset=["record_id"], keep="last")
     cleaned_df, expired_removed = prune_expired_rows(combined)
 
     print(f"Dataset summary: {len(cleaned_df)} total rows ({len(new_df)} added, {expired_removed} expired & removed).")
 
-    # Always persist cleaned dataset so monthly labeled data accumulates cleanly
     sync_dataset_to_huggingface(api, cleaned_df)
 
     model, metrics = train_and_evaluate(cleaned_df)
