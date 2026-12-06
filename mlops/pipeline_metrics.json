@@ -1,24 +1,23 @@
 {
-  "last_run_utc": "2026-12-06T15:45:23.256256+00:00",
+  "last_run_utc": "2026-12-06T15:55:54.715264+00:00",
   "status": "gate_failed",
-  "new_rows_added": 40,
+  "new_rows_added": 80,
   "expired_rows_removed": 0,
   "gate_passed": false,
   "deployed_version": null,
   "metrics": {
-    "macro_f1": 0.6333,
-    "total_samples": 64,
-    "train_samples": 51,
-    "test_samples": 13,
+    "eval_method": "5-fold stratified CV",
+    "macro_f1": 0.3354,
+    "total_samples": 104,
     "class_distribution": {
-      "LOW": 31,
-      "HIGH": 18,
-      "MEDIUM": 15
+      "LOW": 55,
+      "MEDIUM": 31,
+      "HIGH": 18
     },
     "per_class_f1": {
-      "HIGH": 0.6667,
-      "LOW": 0.8333,
-      "MEDIUM": 0.4
+      "HIGH": 0.2703,
+      "LOW": 0.4602,
+      "MEDIUM": 0.2759
     }
   }
 }
