@@ -1,0 +1,47 @@
+name: Preflight AI Monthly Retrain
+
+on:
+  schedule:
+    # Runs at 02:00 UTC on the 1st of every month (12 times/year)
+    - cron: "0 2 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  retrain-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "mlops/requirements-mlops.txt"
+
+      - name: Install MLOps dependencies
+        run: pip install -r mlops/requirements-mlops.txt
+
+      - name: Run ingestion, 3-year cleanup, training, and HF deployment
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HF_MODEL_REPO: Aaryan-Chavan/preflight-security-ml
+          HF_DATASET_REPO: Aaryan-Chavan/preflight-security-dataset
+        run: python mlops/train_pipeline.py
+
+      - name: Commit heartbeat metrics (prevents 60-day cron pause)
+        run: |
+          git config user.name "preflight-mlops-bot"
+          git config user.email "actions@github.com"
+          git add mlops/pipeline_metrics.json
+          git diff --staged --quiet || git commit -m "chore(mlops): update monthly pipeline metrics [skip ci]"
+          git push
