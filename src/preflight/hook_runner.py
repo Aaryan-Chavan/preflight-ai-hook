@@ -15,6 +15,7 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 os.environ.setdefault("HF_HUB_VERBOSITY", "error")
 
 import joblib
+import ollama
 import requests
 import typer
 from google import genai
@@ -35,6 +36,12 @@ HF_VERSION_URL = f"https://huggingface.co/{HF_MODEL_REPO}/raw/main/version.txt"
 LOCAL_MODEL_DIR = Path.home() / ".preflight" / "models"
 LOCAL_MODEL_PATH = LOCAL_MODEL_DIR / "security_model.pkl"
 LOCAL_VERSION_PATH = LOCAL_MODEL_DIR / "version.txt"
+
+# --- Optional Environment Overrides ---
+ENV_OLLAMA_MODEL = os.getenv("PREFLIGHT_OLLAMA_MODEL", "").strip()
+ENV_GEMINI_MODEL = os.getenv("PREFLIGHT_GEMINI_MODEL", "").strip()
+ENV_GROK_MODEL = os.getenv("PREFLIGHT_GROK_MODEL", "").strip()
+GROK_API_URL = "https://api.x.ai/v1/chat/completions"
 
 EXT_TO_LANG = {
     ".py": "python",
@@ -110,8 +117,8 @@ def detect_language(file_path: str) -> str:
 
 def extract_diff_hunks(diff_text: str, chunk_lines: int = 4) -> list[tuple[str, str]]:
     """
-    Extracts (language, added_code_chunk) pairs from a unified git diff so
-    1-line vulnerabilities are not diluted by hundreds of safe lines.
+    Extracts (language, added_code_chunk) pairs from a unified git diff while
+    skipping comments and pure import statements to avoid false positives.
     """
     if not diff_text.strip():
         return []
@@ -119,6 +126,15 @@ def extract_diff_hunks(diff_text: str, chunk_lines: int = 4) -> list[tuple[str, 
     hunks: list[tuple[str, str]] = []
     current_lang = "unknown"
     current_lines: list[str] = []
+
+    def is_ignorable(code_line: str) -> bool:
+        return (
+            not code_line
+            or code_line.startswith("#")
+            or code_line.startswith("//")
+            or code_line.startswith("import ")
+            or code_line.startswith("from ")
+        )
 
     def flush_lines():
         if not current_lines:
@@ -131,8 +147,7 @@ def extract_diff_hunks(diff_text: str, chunk_lines: int = 4) -> list[tuple[str, 
 
     is_unified_diff = ("diff --git " in diff_text) or ("+++ b/" in diff_text) or ("\n@@ " in diff_text)
     if not is_unified_diff:
-        # Direct code snippet fallback (useful for unit tests)
-        cleaned = [ln.strip() for ln in diff_text.splitlines() if ln.strip()]
+        cleaned = [ln.strip() for ln in diff_text.splitlines() if not is_ignorable(ln.strip())]
         for idx in range(0, len(cleaned), chunk_lines):
             snippet = "\n".join(cleaned[idx : idx + chunk_lines])
             if len(snippet) >= 6:
@@ -147,7 +162,7 @@ def extract_diff_hunks(diff_text: str, chunk_lines: int = 4) -> list[tuple[str, 
             flush_lines()
         elif line.startswith("+") and not line.startswith("+++"):
             added = line[1:].strip()
-            if not added or added.startswith("#") or added.startswith("//"):
+            if is_ignorable(added):
                 continue
             current_lines.append(added)
 
@@ -171,7 +186,7 @@ def load_or_update_ml_model():
             if re.match(r"^\d+\.\d+\.\d+$", candidate):
                 remote_version = candidate
     except Exception:
-        pass  # Offline or slow network — silently use cached model
+        pass
 
     needs_download = (not LOCAL_MODEL_PATH.exists()) or (
         remote_version is not None and remote_version != local_version
@@ -232,7 +247,7 @@ def run_local_ml_model(diff_text: str) -> dict:
         if max_risky_prob >= 0.75:
             ml_risk = "HIGH"
             confidence = int(round(max_risky_prob * 100))
-        elif max_risky_prob >= 0.45:
+        elif max_risky_prob >= 0.55:
             ml_risk = "MEDIUM"
             confidence = int(round(max_risky_prob * 100))
         else:
@@ -247,7 +262,6 @@ def run_local_ml_model(diff_text: str) -> dict:
             "flagged_snippet": flagged_snippet[:240],
         }
 
-    # Offline fallback when no local .pkl has been cached yet
     console.print("[dim]Executing offline ML heuristics...[/dim]")
     lowered = diff_text.lower()
     if any(tok in lowered for tok in ("password", "secret", "eval(", "os.system(", "shell=true")):
@@ -255,97 +269,197 @@ def run_local_ml_model(diff_text: str) -> dict:
     return {"ml_risk": "LOW", "confidence": 92, "model_version": "heuristic-fallback", "risky_probability": 0.08}
 
 
-def run_cloud_llm(diff_text: str, api_key: str, ml_baseline: dict) -> AIResult:
-    if not diff_text:
-        return AIResult(
-            risk_level="LOW",
-            confidence_percentage=100,
-            ai_recommendation="No code changes detected.",
-            ai_summary="The commit contains no modified files or diff content to analyze.",
-        )
-
+def build_review_prompt(diff_text: str, ml_baseline: dict) -> str:
     ml_risk = ml_baseline.get("ml_risk", "LOW")
     ml_conf = ml_baseline.get("confidence", 90)
     ml_ver = ml_baseline.get("model_version", "unknown")
     flagged = ml_baseline.get("flagged_snippet", "")
 
-    if api_key == "mock_key_for_now" or not api_key:
-        if ml_risk == "HIGH":
-            return AIResult(
-                risk_level="HIGH",
-                confidence_percentage=ml_conf,
-                ai_recommendation=f"High-risk security pattern detected by local ML model (v{ml_ver}). Review before pushing.",
-                ai_summary=(
-                    f"Local ML model v{ml_ver} flagged a high-risk code hunk ({ml_conf}% confidence). "
-                    f"Top suspicious snippet: {flagged or 'See git diff.'} "
-                    "Remove hardcoded credentials, injection vectors, or unsafe execution calls before pushing."
-                ),
-            )
-        if ml_risk == "MEDIUM":
-            return AIResult(
-                risk_level="MEDIUM",
-                confidence_percentage=ml_conf,
-                ai_recommendation=f"Moderate security risk flagged by local ML model (v{ml_ver}). Verify the changed hunk.",
-                ai_summary=(
-                    f"Local ML model v{ml_ver} scored a changed code hunk as moderate risk ({ml_conf}% confidence). "
-                    f"Top snippet to double-check: {flagged or 'See git diff.'}"
-                ),
-            )
-        return AIResult(
-            risk_level="LOW",
-            confidence_percentage=ml_conf,
-            ai_recommendation=f"All Security Gates Passed (Local ML v{ml_ver}).",
-            ai_summary=(
-                f"Local ML model v{ml_ver} analyzed the outgoing diff hunks and found no high-risk security patterns."
-            ),
-        )
+    return f"""
+You are Preflight AI, an autonomous pre-push code review and security agent.
+Review the git diff below and return ONLY a strict JSON object with no markdown formatting or extra text.
+
+Local ML screener (v{ml_ver}) scored this diff as {ml_risk} risk ({ml_conf}% confidence).
+Top ML-flagged hunk (verify whether it is a real vulnerability or a false positive): {flagged or "None"}
+
+Your review MUST:
+1. Summarize the actual code changes in this push (files/functions modified and what they do).
+2. Check for real security and reliability issues (hardcoded secrets, SQL/command injection, unsafe eval/deserialization, XSS, unhandled exceptions, broken logic).
+3. Override the local ML score if the flagged hunk is actually safe boilerplate.
+
+Return strict JSON matching this schema:
+{{
+    "risk_level": "LOW" | "MEDIUM" | "HIGH",
+    "confidence_percentage": 0-100,
+    "ai_recommendation": "A concise 1-2 sentence verdict on whether this push is safe and why.",
+    "ai_summary": "A clear 3-5 sentence summary of what the pushed code changes do, any real security/bug findings, and suggested fixes (if any)."
+}}
+
+Git Diff:
+{diff_text[:10000]}
+""".strip()
+
+
+def parse_llm_json(raw_text: str, ml_baseline: dict) -> AIResult:
+    cleaned = re.sub(r"<think>.*?</think>", "", raw_text or "", flags=re.DOTALL).strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[-1]
+    if cleaned.endswith("```"):
+        cleaned = cleaned.rsplit("```", 1)[0]
+    cleaned = cleaned.strip()
+
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end != -1:
+        cleaned = cleaned[start : end + 1]
+
+    data = json.loads(cleaned)
+    risk = str(data.get("risk_level", ml_baseline.get("ml_risk", "LOW"))).upper()
+    if risk not in {"LOW", "MEDIUM", "HIGH"}:
+        risk = ml_baseline.get("ml_risk", "LOW")
 
     try:
-        client = genai.Client(api_key=api_key)
+        conf = int(round(float(data.get("confidence_percentage", ml_baseline.get("confidence", 85)))))
+    except Exception:
+        conf = int(ml_baseline.get("confidence", 85))
 
-        prompt = f"""
-        You are Preflight AI, an autonomous pre-commit security agent.
-        Analyze this git diff and return ONLY a strict JSON object with no markdown formatting.
+    return AIResult(
+        risk_level=risk,
+        confidence_percentage=max(0, min(100, conf)),
+        ai_recommendation=str(data.get("ai_recommendation", "Code review completed.")).strip(),
+        ai_summary=str(data.get("ai_summary", "Code changes analyzed.")).strip(),
+    )
 
-        The local ML model (v{ml_ver}) already scored this diff as {ml_risk} risk with {ml_conf}% confidence.
-        Top ML-flagged hunk (if any): {flagged}
-        Factor this baseline into your deep semantic analysis.
 
-        Analyze for: Hardcoded secrets, command/SQL injection, unsafe deserialization, XSS, unhandled promise rejections, and memory leaks.
+def verify_selected_ollama_model(selected_model: str) -> str:
+    """Strictly verifies the user's chosen Ollama model without auto-selecting a different one."""
+    if not selected_model:
+        raise RuntimeError("No Ollama model selected. Run `preflight init --reconfigure` to choose your model.")
 
-        JSON Format Required:
-        {{
-            "risk_level": "LOW" | "MEDIUM" | "HIGH",
-            "confidence_percentage": 0-100,
-            "ai_recommendation": "A concise 2-sentence explanation of the risk or why it passed.",
-            "ai_summary": "A detailed, natural language summary explaining the findings, potential impact, and suggested remediations."
-        }}
+    listed = ollama.list()
+    raw_models = listed.get("models", []) if isinstance(listed, dict) else getattr(listed, "models", [])
+    names = []
+    for m in raw_models:
+        name = (m.get("model") or m.get("name")) if isinstance(m, dict) else getattr(m, "model", None)
+        if name:
+            names.append(name)
 
-        Git Diff:
-        {diff_text[:12000]}
-        """
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-        )
-        raw = (response.text or "").strip()
-        if raw.startswith("```"):
-            raw = raw.split("\n", 1)[-1]
-        if raw.endswith("```"):
-            raw = raw.rsplit("```", 1)[0]
-        result = json.loads(raw.strip())
-        return AIResult(**result)
-    except Exception as e:
-        console.print(f"[yellow]LLM Analysis failed: {e}. Falling back to local ML model (v{ml_ver}).[/yellow]")
+    if selected_model in names:
+        return selected_model
+    if f"{selected_model}:latest" in names:
+        return f"{selected_model}:latest"
+
+    raise RuntimeError(
+        f"Configured Ollama model '{selected_model}' is not installed. "
+        f"Run `ollama pull {selected_model}` or `preflight init --reconfigure` to pick another model."
+    )
+
+
+def call_local_ollama(prompt: str, selected_model: str, ml_baseline: dict) -> AIResult:
+    model_name = verify_selected_ollama_model(selected_model)
+    console.print(f"[dim]Running Local LLM review via Ollama ({model_name})...[/dim]")
+    response = ollama.chat(
+        model=model_name,
+        messages=[{"role": "user", "content": prompt}],
+        format="json",
+        options={"temperature": 0.1},
+    )
+    content = response["message"]["content"] if isinstance(response, dict) else response.message.content
+    return parse_llm_json(content, ml_baseline)
+
+
+def call_gemini_llm(prompt: str, api_key: str, model_name: str, ml_baseline: dict) -> AIResult:
+    console.print(f"[dim]Running cloud LLM review via Gemini ({model_name})...[/dim]")
+    client = genai.Client(api_key=api_key)
+    response = client.models.generate_content(
+        model=model_name,
+        contents=prompt,
+    )
+    return parse_llm_json(response.text or "", ml_baseline)
+
+
+def call_grok_llm(prompt: str, api_key: str, model_name: str, ml_baseline: dict) -> AIResult:
+    console.print(f"[dim]Running cloud LLM review via Grok ({model_name})...[/dim]")
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": model_name,
+        "messages": [
+            {"role": "system", "content": "You are Preflight AI, a strict JSON pre-push security reviewer."},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.1,
+    }
+    resp = requests.post(GROK_API_URL, headers=headers, json=payload, timeout=45)
+    resp.raise_for_status()
+    content = resp.json()["choices"][0]["message"]["content"]
+    return parse_llm_json(content, ml_baseline)
+
+
+def ml_fallback_result(ml_baseline: dict, reason: str) -> AIResult:
+    ml_risk = ml_baseline.get("ml_risk", "LOW")
+    ml_conf = ml_baseline.get("confidence", 90)
+    ml_ver = ml_baseline.get("model_version", "unknown")
+    flagged = ml_baseline.get("flagged_snippet", "")
+    return AIResult(
+        risk_level=ml_risk,
+        confidence_percentage=ml_conf,
+        ai_recommendation=f"{reason} Score based on local ML model (v{ml_ver}).",
+        ai_summary=(
+            f"{reason} Assessment fell back to local ML model v{ml_ver} "
+            f"({ml_risk} risk at {ml_conf}% confidence). Top analyzed snippet: {flagged or 'N/A'}"
+        ),
+    )
+
+
+def run_llm_analysis(diff_text: str, config, ml_baseline: dict) -> AIResult:
+    if not diff_text:
         return AIResult(
-            risk_level=ml_risk,
-            confidence_percentage=ml_conf,
-            ai_recommendation=f"LLM API unreachable. Score based on local ML model (v{ml_ver}).",
-            ai_summary=(
-                f"The cloud LLM request failed, so this assessment uses local ML model v{ml_ver} "
-                f"({ml_risk} risk at {ml_conf}% confidence). Top analyzed snippet: {flagged or 'N/A'}"
-            ),
+            risk_level="LOW",
+            confidence_percentage=100,
+            ai_recommendation="No code changes detected.",
+            ai_summary="The push contains no modified files or diff content to analyze.",
         )
+
+    provider = getattr(config, "llm_provider", "Local LLM (Ollama)") or "Local LLM (Ollama)"
+    saved_key = getattr(config, "api_key", "") or ""
+    if saved_key == "mock_key_for_now":
+        saved_key = ""
+
+    saved_model = (getattr(config, "llm_model", "") or "").strip()
+    prompt = build_review_prompt(diff_text, ml_baseline)
+
+    try:
+        if provider == "Local LLM (Ollama)":
+            selected_model = ENV_OLLAMA_MODEL or saved_model or (getattr(config, "local_model", "") or "").strip()
+            if not selected_model:
+                return ml_fallback_result(ml_baseline, "No local Ollama model selected (run `preflight init --reconfigure`).")
+            return call_local_ollama(prompt, selected_model, ml_baseline)
+
+        if provider == "Gemini":
+            api_key = saved_key or os.getenv("GEMINI_API_KEY", "")
+            if not api_key:
+                return ml_fallback_result(ml_baseline, "No Gemini API key configured (run `preflight init --reconfigure`).")
+            selected_model = ENV_GEMINI_MODEL or saved_model
+            if not selected_model:
+                return ml_fallback_result(ml_baseline, "No Gemini model selected (run `preflight init --reconfigure`).")
+            return call_gemini_llm(prompt, api_key, selected_model, ml_baseline)
+
+        if provider == "Grok":
+            api_key = saved_key or os.getenv("XAI_API_KEY", "")
+            if not api_key:
+                return ml_fallback_result(ml_baseline, "No Grok API key configured (run `preflight init --reconfigure`).")
+            selected_model = ENV_GROK_MODEL or saved_model
+            if not selected_model:
+                return ml_fallback_result(ml_baseline, "No Grok model selected (run `preflight init --reconfigure`).")
+            return call_grok_llm(prompt, api_key, selected_model, ml_baseline)
+
+        return ml_fallback_result(ml_baseline, f"Unsupported provider '{provider}'.")
+    except Exception as exc:
+        console.print(f"[yellow]{provider} analysis failed: {exc}. Falling back to local ML model.[/yellow]")
+        return ml_fallback_result(ml_baseline, f"{provider} unreachable ({exc}).")
 
 
 def save_local_telemetry(config, branch: str, ai_result: AIResult, commit_hash: str, user_decision: str):
@@ -394,7 +508,7 @@ def display_interactive_popup(ai_result: AIResult, branch: str = "main") -> str:
 
     root = tk.Tk()
     root.title("Preflight AI Code Review")
-    root.geometry("480x380")
+    root.geometry("500x410")
     root.configure(bg="#121318")
     root.attributes("-topmost", True)
 
@@ -422,7 +536,7 @@ def display_interactive_popup(ai_result: AIResult, branch: str = "main") -> str:
     summary_frame.pack(fill="x", padx=10, pady=10)
 
     text_box_frame = tk.Frame(frame, bg="#121318")
-    summary_text = tk.Text(text_box_frame, height=5, wrap="word", bg="#0d0e13", fg="#e3e1e9", font=("JetBrains Mono", 9), bd=0, relief="flat")
+    summary_text = tk.Text(text_box_frame, height=6, wrap="word", bg="#0d0e13", fg="#e3e1e9", font=("JetBrains Mono", 9), bd=0, relief="flat")
     summary_text.insert("1.0", ai_result.ai_summary)
     summary_text.config(state="disabled")
 
@@ -475,8 +589,9 @@ def run_preflight_checks():
         f"({ml_result['confidence']}% confidence, model v{ml_result['model_version']})[/dim]"
     )
 
-    console.print("Running deep semantic LLM analysis...")
-    ai_result = run_cloud_llm(diff, getattr(config, "api_key", "mock_key_for_now"), ml_result)
+    active_model = config.llm_model or config.local_model or "unset"
+    console.print(f"Running deep semantic LLM analysis ({config.llm_provider} — {active_model})...")
+    ai_result = run_llm_analysis(diff, config, ml_result)
 
     user_decision = display_interactive_popup(ai_result, branch)
     save_local_telemetry(config, branch, ai_result, commit_hash, user_decision)
