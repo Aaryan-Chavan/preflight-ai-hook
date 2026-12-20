@@ -4,7 +4,7 @@ import tkinter as tk
 import webbrowser
 from pathlib import Path
 from tkinter import messagebox, ttk
-
+import subprocess
 import ollama
 import requests
 import typer
@@ -35,6 +35,16 @@ DEFAULT_GROK_MODELS = [
     "grok-4.6",
     "grok-4.5",
 ]
+
+def _get_git_global_value(key: str) -> str:
+    """Reads a global Git config value (e.g. user.name / user.email) for setup prefill."""
+    try:
+        return subprocess.check_output(
+            ["git", "config", "--global", "--get", key],
+            stderr=subprocess.DEVNULL,
+        ).decode("utf-8", errors="ignore").strip()
+    except Exception:
+        return ""
 
 
 def get_installed_ollama_models() -> list[str]:
@@ -103,6 +113,8 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
         saved_provider = "Gemini"
     saved_model = existing_config.get("llm_model") or existing_config.get("local_model") or ""
     saved_key = existing_config.get("api_key", "")
+    saved_name = (existing_config.get("user_name") or _get_git_global_value("user.name")).strip()
+    saved_email = (existing_config.get("user_email") or _get_git_global_value("user.email")).strip()
     if saved_key == "mock_key_for_now":
         saved_key = ""
 
@@ -114,7 +126,7 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
 
     root = tk.Tk()
     root.title("Preflight AI - Workspace Setup")
-    root.geometry("540x620")
+    root.geometry("540x720")
     root.configure(bg="#121318")
     root.attributes("-topmost", True)
     root.eval("tk::PlaceWindow . center")
@@ -122,8 +134,27 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
     frame = tk.Frame(root, bg="#1e1f25", bd=2, relief="flat")
     frame.pack(fill="both", expand=True, padx=20, pady=20)
 
-    # --- 1. LLM ENGINE SETUP ---
-    tk.Label(frame, text="1. AI Engine Configuration", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(0, 10))
+    # --- 1. DEVELOPER PROFILE ---
+    tk.Label(frame, text="1. Developer Profile", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(0, 8))
+
+    name_frame = tk.Frame(frame, bg="#1e1f25")
+    name_frame.pack(fill="x", pady=4)
+    tk.Label(name_frame, text="Full Name", fg="#e3e1e9", bg="#1e1f25", font=("Inter", 9, "bold"), width=20, anchor="w").pack(side="left")
+    user_name_entry = tk.Entry(name_frame, bg="#0d0e13", fg="#c0c1ff", insertbackground="#c0c1ff", font=("JetBrains Mono", 9), bd=1, relief="solid")
+    user_name_entry.pack(side="left", fill="x", expand=True, padx=5)
+    if saved_name:
+        user_name_entry.insert(0, saved_name)
+
+    email_frame = tk.Frame(frame, bg="#1e1f25")
+    email_frame.pack(fill="x", pady=4)
+    tk.Label(email_frame, text="Email Address", fg="#e3e1e9", bg="#1e1f25", font=("Inter", 9, "bold"), width=20, anchor="w").pack(side="left")
+    user_email_entry = tk.Entry(email_frame, bg="#0d0e13", fg="#c0c1ff", insertbackground="#c0c1ff", font=("JetBrains Mono", 9), bd=1, relief="solid")
+    user_email_entry.pack(side="left", fill="x", expand=True, padx=5)
+    if saved_email:
+        user_email_entry.insert(0, saved_email)
+
+    # --- 2. LLM ENGINE SETUP ---
+    tk.Label(frame, text="2. AI Engine Configuration", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(0, 10))
 
     # Provider Dropdown
     provider_frame = tk.Frame(frame, bg="#1e1f25")
@@ -226,8 +257,8 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
     provider_dropdown.bind("<<ComboboxSelected>>", sync_provider_fields)
     sync_provider_fields()
 
-    # --- 2. FIREBASE SETUP ---
-    tk.Label(frame, text="2. Private Telemetry DB (Firebase)", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(20, 10))
+    # --- 3. FIREBASE SETUP ---
+    tk.Label(frame, text="3. Private Telemetry DB (Firebase)", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(20, 10))
 
     fb_fields = [
         ("Firebase API Key", "apiKey"),
@@ -251,6 +282,13 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
         provider = provider_var.get()
         llm_key = llm_key_entry.get().strip()
         selected_model = model_var.get().strip()
+        user_name = user_name_entry.get().strip()
+        user_email = user_email_entry.get().strip()
+
+        if not user_name:
+            messagebox.showerror("Error", "Please enter your name for the developer profile.", parent=root)
+            return
+
 
         if provider != "Local LLM (Ollama)" and not llm_key:
             messagebox.showerror("Error", f"An API Key is required for {provider}.", parent=root)
@@ -279,6 +317,9 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
         config_data["llm_api_key"] = llm_key if provider != "Local LLM (Ollama)" else ""
         config_data["llm_model"] = selected_model
         config_data["firebase"] = {k: v.get().strip() for k, v in fb_entries.items()}
+        config_data["user_name"] = user_name
+        config_data["user_email"] = user_email
+
         root.destroy()
 
     def on_cancel():
@@ -344,6 +385,8 @@ def init(
             api_key=setup_data["llm_api_key"],
             llm_provider=setup_data["llm_provider"],
             llm_model=setup_data["llm_model"],
+            user_name=setup_data["user_name"],
+            user_email=setup_data["user_email"],
         )
         console.print(f"[green]✔ Authenticated! Device ID: {device_id}[/green]")
         console.print(f"[green]✔ AI Engine set to: {setup_data['llm_provider']} ({setup_data['llm_model']})[/green]")
@@ -435,6 +478,8 @@ def dashboard():
             raw_cfg = json.loads(config_path.read_text(encoding="utf-8"))
             safe_config = {
                 "user_id": raw_cfg.get("user_id", ""),
+                "user_name": (raw_cfg.get("user_name") or _get_git_global_value("user.name")).strip(),
+                "user_email": (raw_cfg.get("user_email") or _get_git_global_value("user.email")).strip(),
                 "device_id": raw_cfg.get("device_id", ""),
                 "device_name": raw_cfg.get("device_name", ""),
                 "os_type": raw_cfg.get("os_type", ""),

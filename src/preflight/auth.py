@@ -23,6 +23,8 @@ class PreflightConfig(BaseModel):
     llm_provider: str = "Local LLM (Ollama)"
     llm_model: str = ""
     local_model: str = ""  # Kept for backward compatibility with older config.json files
+    user_name: str = ""
+    user_email: str = ""
     user_id: str
     device_id: str
     device_name: str
@@ -97,15 +99,21 @@ def register_device(
     api_key: str = "",
     llm_provider: str = "Local LLM (Ollama)",
     llm_model: str = "",
+    user_name: str | None = None,
+    user_email: str | None = None,
 ) -> str:
     """Registers this physical machine while preserving any existing device_id on reconfigure."""
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 
     existing_device_id = None
+    existing_name = ""
+    existing_email = ""
     if CONFIG_FILE.exists():
         try:
             existing_data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
             existing_device_id = (existing_data.get("device_id") or "").strip() or None
+            existing_name = (existing_data.get("user_name") or "").strip()
+            existing_email = (existing_data.get("user_email") or "").strip()
         except Exception:
             existing_device_id = None
 
@@ -118,6 +126,8 @@ def register_device(
         llm_provider=llm_provider,
         llm_model=llm_model,
         local_model=llm_model if llm_provider == "Local LLM (Ollama)" else "",
+        user_name=existing_name if user_name is None else user_name.strip(),
+        user_email=existing_email if user_email is None else user_email.strip(),
         user_id=user_id,
         device_id=device_id,
         device_name=device_name,
