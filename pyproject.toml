@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "preflight-ai"
+name = "preflight-ai-hook"
 version = "1.0.0"
 description = "Autonomous Pre-commit AI Telemetry & Quality Gates"
 readme = "README.md"

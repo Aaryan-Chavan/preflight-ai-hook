@@ -4,7 +4,7 @@
   <p><strong>Autonomous Git <code>pre-push</code> security gates, dual-layer AI code review, and private device telemetry.</strong></p>
 
   <p>
-    <a href="https://pypi.org/project/preflight-ai/"><img src="https://img.shields.io/pypi/v/preflight-ai?style=flat-square&label=PyPI&color=eab308&labelColor=181b22" alt="PyPI Version" /></a>
+    <a href="https://pypi.org/project/preflight-ai-hook/"><img src="https://img.shields.io/pypi/v/preflight-ai-hook?style=flat-square&label=PyPI&color=eab308&labelColor=181b22" alt="PyPI Version" /></a>
     <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-38bdf8?style=flat-square&logo=python&logoColor=white&labelColor=181b22" alt="Python 3.10+" /></a>
     <a href="https://preflight-ai-setup-guide.netlify.app"><img src="https://img.shields.io/badge/Setup_Guide-Live_Docs-eab308?style=flat-square&logo=netlify&logoColor=white&labelColor=181b22" alt="Interactive Setup Guide" /></a>
     <a href="https://github.com/Aaryan-Chavan/preflight-ai-hook"><img src="https://img.shields.io/badge/Local--First-Ollama%20%7C%20Gemini%20%7C%20Grok-10b981?style=flat-square&labelColor=181b22" alt="Supported AI Backends" /></a>
@@ -161,7 +161,7 @@ Modern development moves fast, and a single rushed `git push` can expose credent
 ### 2. Install from PyPI
 
 ```bash
-pip install preflight-ai
+pip install preflight-ai-hook
 ```
 
 Verify the installation:
@@ -300,7 +300,7 @@ preflight_package/
 
 <p>
   <a href="https://github.com/Aaryan-Chavan"><img src="https://img.shields.io/badge/GitHub-Aaryan--Chavan-181b22?style=flat-square&logo=github&logoColor=white" alt="GitHub" /></a>
-  <a href="https://pypi.org/project/preflight-ai/"><img src="https://img.shields.io/badge/PyPI-preflight--ai-eab308?style=flat-square&logo=pypi&logoColor=181b22&labelColor=181b22" alt="PyPI" /></a>
+  <a href="https://pypi.org/project/preflight-ai-hook/"><img src="https://img.shields.io/badge/PyPI-preflight--ai--hook-eab308?style=flat-square&logo=pypi&logoColor=181b22&labelColor=181b22" alt="PyPI" /></a>
   <a href="https://preflight-ai-setup-guide.netlify.app"><img src="https://img.shields.io/badge/Setup_Guide-Netlify-38bdf8?style=flat-square&logo=netlify&logoColor=white&labelColor=181b22" alt="Setup Guide" /></a>
   <a href="mailto:Aaryan19chavan@gmail.com"><img src="https://img.shields.io/badge/Email-Aaryan19chavan%40gmail.com-a1a8b5?style=flat-square&logo=gmail&logoColor=white&labelColor=181b22" alt="Email" /></a>
 </p>
