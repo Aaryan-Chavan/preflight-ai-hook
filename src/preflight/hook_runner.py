@@ -504,7 +504,7 @@ def _push_log_to_firestore(payload: dict) -> tuple[bool, str, bool]:
     safe_ts = re.sub(r"[^0-9]", "", str(payload.get("timestamp", "")))[:14]
     doc_id = f"{safe_hash}_{safe_ts}" if safe_ts else safe_hash
 
-    url = f"[https://firestore.googleapis.com/v1/projects/](https://firestore.googleapis.com/v1/projects/){project_id}/databases/(default)/documents/reports/{doc_id}"
+    url = f"https://firestore.googleapis.com/v1/projects/{project_id}/databases/(default)/documents/reports/{doc_id}"
     body = {"fields": {str(k): _to_firestore_value(v) for k, v in payload.items()}}
 
     try:
