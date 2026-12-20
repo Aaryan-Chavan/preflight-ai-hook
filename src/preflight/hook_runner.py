@@ -462,24 +462,71 @@ def run_llm_analysis(diff_text: str, config, ml_baseline: dict) -> AIResult:
         return ml_fallback_result(ml_baseline, f"{provider} unreachable ({exc}).")
 
 
+def _to_firestore_value(value) -> dict:
+    """Converts a Python value into Firestore REST API typed field format."""
+    if value is None:
+        return {"nullValue": None}
+    if isinstance(value, bool):
+        return {"booleanValue": value}
+    if isinstance(value, int):
+        return {"integerValue": str(value)}
+    if isinstance(value, float):
+        return {"doubleValue": value}
+    if isinstance(value, str):
+        return {"stringValue": value}
+    if isinstance(value, list):
+        return {"arrayValue": {"values": [_to_firestore_value(v) for v in value]}}
+    if isinstance(value, dict):
+        return {"mapValue": {"fields": {str(k): _to_firestore_value(v) for k, v in value.items()}}}
+    return {"stringValue": str(value)}
+
+
+def _push_log_to_firestore(payload: dict) -> tuple[bool, str, bool]:
+    """
+    Writes a single telemetry log directly to Firestore via REST using ~/.preflight/firebase.json.
+    Returns (success, detail, abort_batch).
+    """
+    fb_config_path = Path.home() / ".preflight" / "firebase.json"
+    if not fb_config_path.exists():
+        return False, "firebase.json not configured", True
+
+    try:
+        fb_config = json.loads(fb_config_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return False, f"invalid firebase.json ({exc})", True
+
+    project_id = (fb_config.get("projectId") or "").strip()
+    api_key = (fb_config.get("apiKey") or "").strip()
+    if not project_id or not api_key:
+        return False, "missing projectId or apiKey in firebase.json", True
+
+    safe_hash = re.sub(r"[^a-zA-Z0-9_-]", "", str(payload.get("report_id", "push"))) or "push"
+    safe_ts = re.sub(r"[^0-9]", "", str(payload.get("timestamp", "")))[:14]
+    doc_id = f"{safe_hash}_{safe_ts}" if safe_ts else safe_hash
+
+    url = f"[https://firestore.googleapis.com/v1/projects/](https://firestore.googleapis.com/v1/projects/){project_id}/databases/(default)/documents/reports/{doc_id}"
+    body = {"fields": {str(k): _to_firestore_value(v) for k, v in payload.items()}}
+
+    try:
+        resp = requests.patch(url, params={"key": api_key}, json=body, timeout=5.0)
+        if resp.ok:
+            return True, doc_id, False
+        return False, f"HTTP {resp.status_code}: {resp.text[:160]}", False
+    except requests.RequestException as exc:
+        return False, str(exc), True
+
+
 def save_local_telemetry(config, branch: str, ai_result: AIResult, commit_hash: str, user_decision: str):
-    """Saves commit execution telemetry locally to avoid needing serviceAccountKey.json"""
+    """Syncs commit telemetry directly to Firestore immediately, with local offline buffering on failure."""
     preflight_dir = Path.home() / ".preflight"
     preflight_dir.mkdir(exist_ok=True)
     logs_path = preflight_dir / "logs.json"
-
-    logs = []
-    if logs_path.exists():
-        try:
-            with open(logs_path, "r", encoding="utf-8") as f:
-                logs = json.load(f)
-        except Exception:
-            logs = []
 
     payload = {
         "report_id": commit_hash,
         "user_id": getattr(config, "user_id", "local-user"),
         "device_id": getattr(config, "device_id", "local-device"),
+        "os_type": getattr(config, "os_type", ""),
         "project_name": get_git_repo_name(),
         "branch": branch,
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -492,14 +539,44 @@ def save_local_telemetry(config, branch: str, ai_result: AIResult, commit_hash: 
         },
     }
 
-    logs.insert(0, payload)
-    if len(logs) > 50:
-        logs = logs[:50]
+    pending_logs = []
+    if logs_path.exists():
+        try:
+            loaded = json.loads(logs_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                pending_logs = [entry for entry in loaded if isinstance(entry, dict)]
+        except Exception:
+            pending_logs = []
 
-    with open(logs_path, "w", encoding="utf-8") as f:
-        json.dump(logs, f, indent=4)
+    remaining_logs = []
+    synced_current = False
+    last_error = ""
+    abort_batch = False
 
-    console.print(f"[cyan]Telemetry logged locally (Decision: {user_decision}).[/cyan]")
+    # Flush any older offline logs first, then sync the current push immediately
+    for entry in [*reversed(pending_logs), payload]:
+        if abort_batch:
+            remaining_logs.insert(0, entry)
+            continue
+        ok, info, should_abort = _push_log_to_firestore(entry)
+        if ok:
+            if entry is payload:
+                synced_current = True
+        else:
+            last_error = info
+            remaining_logs.insert(0, entry)
+            if should_abort:
+                abort_batch = True
+
+    if remaining_logs:
+        logs_path.write_text(json.dumps(remaining_logs[:50], indent=4), encoding="utf-8")
+    elif logs_path.exists():
+        logs_path.unlink()
+
+    if synced_current:
+        console.print(f"[green]Telemetry synced live to Firestore (Decision: {user_decision}).[/green]")
+    else:
+        console.print(f"[yellow]Firestore sync failed ({last_error}). Buffered locally for retry.[/yellow]")
 
 
 def display_interactive_popup(ai_result: AIResult, branch: str = "main") -> str:
