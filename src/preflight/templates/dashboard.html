@@ -493,7 +493,7 @@
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 class="text-xl sm:text-2xl font-bold tracking-tight" style="color: var(--pf-ink);">Useful Commands</h1>
-          <p class="text-sm mt-1" style="color: var(--pf-ink-muted);">Preflight AI CLI setup, Git diff inspection, Ollama local models, and MLOps retraining commands.</p>
+          <p class="text-sm mt-1" style="color: var(--pf-ink-muted);">Preflight AI CLI setup, Git diff inspection and Ollama local models commands.</p>
         </div>
         <div class="w-full sm:w-80">
           <label for="cmd-search" class="sr-only">Filter commands</label>
@@ -856,16 +856,14 @@
     const db = getFirestore(app);
 
     const USEFUL_COMMANDS = [
-      { cmd: 'preflight init', category: 'Setup', desc: 'Open the setup wizard to select an LLM provider, link Firebase telemetry, and install the Git pre-push hook.' },
-      { cmd: 'preflight init --reconfigure', category: 'Setup', desc: 'Switch between Gemini, Grok, or local Ollama models and update Firebase settings while keeping your device ID.' },
-      { cmd: 'preflight dashboard', category: 'Telemetry', desc: 'Sync local buffered logs to Firestore and launch this live telemetry dashboard in your browser.' },
-      { cmd: 'preflight run-hook', category: 'Gate', desc: 'Run the local ML risk screener and semantic LLM review manually against staged or unpushed commits.' },
-      { cmd: 'git diff --cached --unified=0', category: 'Git', desc: 'Inspect the exact staged diff lines that Preflight extracts into language-tagged code hunks.' },
-      { cmd: 'git diff @{u}..HEAD --stat', category: 'Git', desc: 'List files modified across local commits queued ahead of your remote tracking branch.' },
-      { cmd: 'ollama list', category: 'Local LLM', desc: 'Check which chat-capable local models are installed and available for offline pre-push reviews.' },
-      { cmd: 'ollama pull qwen2.5-coder:7b', category: 'Local LLM', desc: 'Download a local code-focused model so pre-push security gates run offline with zero API keys.' },
+      { cmd: 'preflight init', category: 'Setup', desc: 'First-time setup for your developer profile, AI provider/model, and Firebase DB, plus installs the Git pre-push hook in the current repo.' },
+      { cmd: 'preflight init --reconfigure', category: 'Setup', desc: 'Re-open the setup wizard to update your profile, switch between Gemini, Grok, or Ollama models, or edit Firebase settings while keeping your device ID.' },
+      { cmd: 'preflight dashboard', category: 'Telemetry', desc: 'Launch this live telemetry dashboard in your browser and flush any offline buffered logs to Firestore.' },
+      { cmd: 'preflight run-hook', category: 'Gate', desc: 'Manually test the local ML screener, LLM review popup, and Firestore telemetry sync before pushing.' },
+      { cmd: 'git diff "@{u}..HEAD" --stat', category: 'Git', desc: 'List files modified across local commits queued ahead of your remote tracking branch before you push.' },
       { cmd: 'git push --no-verify', category: 'Emergency', desc: 'Skip Git pre-push hooks for an urgent override (bypasses Preflight checks; use cautiously).' },
-      { cmd: 'python mlops/train_pipeline.py', category: 'MLOps', desc: 'Run GHSA advisory ingestion, 3-year temporal pruning, 5-fold CV training, and Hugging Face weight sync.' }
+      { cmd: 'ollama list', category: 'Local LLM', desc: 'List all Ollama models installed on your machine (Preflight automatically hides embedding models in the setup dropdown).' },
+      { cmd: 'ollama pull qwen2.5-coder:7b', category: 'Local LLM', desc: 'Download a local code-focused model for offline reviews, then select it with `preflight init --reconfigure`.' }
     ];
 
     const state = {
