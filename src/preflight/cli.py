@@ -1,22 +1,29 @@
 import json
 import shutil
+import subprocess
 import tkinter as tk
 import webbrowser
 from pathlib import Path
 from tkinter import messagebox, ttk
-import subprocess
+
 import ollama
 import requests
 import typer
 from google import genai
 from rich.console import Console
+from rich.panel import Panel
 
 from preflight.auth import login_user, register_device
 from preflight.hook_runner import run_preflight_checks
 from preflight.installer import install_git_hook
 
-app = typer.Typer(help="Preflight AI - Autonomous Pre-commit Quality Gates & Telemetry")
+app = typer.Typer(
+    add_completion=False,
+    context_settings={"help_option_names": []},
+)
 console = Console()
+
+SETUP_GUIDE_URL = "https://preflight-ai-setup-guide.netlify.app"
 
 EMBEDDING_HINTS = ("embed", "bge-", "minilm", "rerank")
 NON_TEXT_GEMINI_HINTS = ("embed", "imagen", "veo", "lyria", "tts", "transcribe", "live", "image", "robotics", "banana")
@@ -35,6 +42,48 @@ DEFAULT_GROK_MODELS = [
     "grok-4.6",
     "grok-4.5",
 ]
+
+
+def _show_quickstart_panel() -> None:
+    """Displays a single clean getting-started panel instead of multi-box CLI help."""
+    body = (
+        "[bold white]Get started in your Git repository:[/bold white]\n\n"
+        "  [bold yellow]preflight init[/bold yellow]                 "
+        "[dim]Run Setup Wizard & install the Git pre-push hook[/dim]\n\n"
+        "[bold white]Other commands:[/bold white]\n"
+        "  [cyan]preflight dashboard[/cyan]            "
+        "[dim]Open your live Preflight Telemetry Dashboard[/dim]\n"
+        "  [cyan]preflight init --reconfigure[/cyan]   "
+        "[dim]Update AI provider, model, or Firebase keys[/dim]\n\n"
+        f"[dim]Setup Guide & Firestore Rules:[/dim] [underline cyan]{SETUP_GUIDE_URL}[/underline cyan]"
+    )
+    console.print(
+        Panel(
+            body,
+            title="[bold yellow]Preflight AI[/bold yellow]",
+            subtitle="[dim]Autonomous Pre-Push Security Gates & Telemetry[/dim]",
+            border_style="yellow",
+            padding=(1, 2),
+        )
+    )
+
+
+@app.callback(invoke_without_command=True)
+def main(
+    ctx: typer.Context,
+    show_help: bool = typer.Option(
+        False,
+        "--help",
+        "-h",
+        is_eager=True,
+        help="Show quick-start instructions.",
+    ),
+):
+    """Shows a single clean quick-start panel when running `preflight` or `preflight --help`."""
+    if show_help or ctx.invoked_subcommand is None:
+        _show_quickstart_panel()
+        raise typer.Exit()
+
 
 def _get_git_global_value(key: str) -> str:
     """Reads a global Git config value (e.g. user.name / user.email) for setup prefill."""
@@ -126,13 +175,52 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
 
     root = tk.Tk()
     root.title("Preflight AI - Workspace Setup")
-    root.geometry("540x720")
+    root.geometry("540x755")
     root.configure(bg="#121318")
     root.attributes("-topmost", True)
     root.eval("tk::PlaceWindow . center")
 
     frame = tk.Frame(root, bg="#1e1f25", bd=2, relief="flat")
-    frame.pack(fill="both", expand=True, padx=20, pady=20)
+    frame.pack(fill="both", expand=True, padx=20, pady=16)
+
+    # --- CLICKABLE SETUP GUIDE BANNER ---
+    guide_banner = tk.Frame(
+        frame,
+        bg="#13161c",
+        highlightbackground="#eab308",
+        highlightthickness=1,
+        cursor="hand2",
+    )
+    guide_banner.pack(fill="x", pady=(0, 14))
+
+    guide_label = tk.Label(
+        guide_banner,
+        text="Need help with Firebase keys or Firestore Rules?  Open Setup Guide ↗",
+        fg="#facc15",
+        bg="#13161c",
+        font=("Inter", 9, "bold underline"),
+        cursor="hand2",
+        pady=8,
+    )
+    guide_label.pack(fill="x")
+
+    def open_setup_guide(_event=None):
+        webbrowser.open(SETUP_GUIDE_URL)
+
+    def _on_guide_enter(_event=None):
+        guide_banner.configure(bg="#21252f")
+        guide_label.configure(bg="#21252f", fg="#fde047")
+
+    def _on_guide_leave(_event=None):
+        guide_banner.configure(bg="#13161c")
+        guide_label.configure(bg="#13161c", fg="#facc15")
+
+    guide_banner.bind("<Button-1>", open_setup_guide)
+    guide_label.bind("<Button-1>", open_setup_guide)
+    guide_banner.bind("<Enter>", _on_guide_enter)
+    guide_banner.bind("<Leave>", _on_guide_leave)
+    guide_label.bind("<Enter>", _on_guide_enter)
+    guide_label.bind("<Leave>", _on_guide_leave)
 
     # --- 1. DEVELOPER PROFILE ---
     tk.Label(frame, text="1. Developer Profile", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(0, 8))
@@ -154,7 +242,7 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
         user_email_entry.insert(0, saved_email)
 
     # --- 2. LLM ENGINE SETUP ---
-    tk.Label(frame, text="2. AI Engine Configuration", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(0, 10))
+    tk.Label(frame, text="2. AI Engine Configuration", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(12, 8))
 
     # Provider Dropdown
     provider_frame = tk.Frame(frame, bg="#1e1f25")
@@ -258,7 +346,7 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
     sync_provider_fields()
 
     # --- 3. FIREBASE SETUP ---
-    tk.Label(frame, text="3. Private Telemetry DB (Firebase)", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(20, 10))
+    tk.Label(frame, text="3. Private Telemetry DB (Firebase)", fg="#c0c1ff", bg="#1e1f25", font=("Inter", 11, "bold")).pack(anchor="w", pady=(14, 8))
 
     fb_fields = [
         ("Firebase API Key", "apiKey"),
@@ -288,7 +376,6 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
         if not user_name:
             messagebox.showerror("Error", "Please enter your name for the developer profile.", parent=root)
             return
-
 
         if provider != "Local LLM (Ollama)" and not llm_key:
             messagebox.showerror("Error", f"An API Key is required for {provider}.", parent=root)
@@ -327,7 +414,7 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
 
     # --- BUTTONS ---
     btn_frame = tk.Frame(frame, bg="#1e1f25")
-    btn_frame.pack(fill="x", pady=20)
+    btn_frame.pack(fill="x", pady=(16, 4))
     tk.Button(btn_frame, text="Cancel", fg="#ffffff", bg="#34343a", font=("Inter", 10, "bold"), width=12, pady=6, bd=0, cursor="hand2", command=on_cancel).pack(side="left", padx=5)
     tk.Button(btn_frame, text="Save & Connect", fg="#1000a9", bg="#4cd7f6", font=("Inter", 10, "bold"), width=15, pady=6, bd=0, cursor="hand2", command=on_submit).pack(side="right", padx=5)
 
@@ -335,7 +422,7 @@ def launch_setup_wizard(existing_config: dict | None = None, existing_firebase: 
     return config_data
 
 
-@app.command()
+@app.command(context_settings={"help_option_names": ["-h", "--help"]})
 def init(
     reconfigure: bool = typer.Option(
         False,
@@ -437,7 +524,7 @@ def _sync_dashboard_assets(src_assets: Path, dst_assets: Path) -> None:
             shutil.copy2(src_file, dst_file)
 
 
-@app.command()
+@app.command(context_settings={"help_option_names": ["-h", "--help"]})
 def dashboard():
     """Opens the live Preflight Telemetry Dashboard."""
     preflight_dir = Path.home() / ".preflight"
