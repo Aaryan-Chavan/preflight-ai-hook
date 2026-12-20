@@ -1,6 +1,9 @@
+import hashlib
 import json
 import platform
+import re
 import socket
+import subprocess
 import uuid
 from pathlib import Path
 
@@ -26,8 +29,58 @@ class PreflightConfig(BaseModel):
     os_type: str
 
 
+def _read_os_machine_id() -> str | None:
+    """Reads a stable OS-level machine identifier that does not change with network adapters."""
+    system = platform.system()
+
+    if system == "Windows":
+        try:
+            import winreg
+
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"SOFTWARE\Microsoft\Cryptography",
+                0,
+                winreg.KEY_READ | winreg.KEY_WOW64_64KEY,
+            ) as key:
+                value, _ = winreg.QueryValueEx(key, "MachineGuid")
+                if value:
+                    return str(value).strip()
+        except Exception:
+            pass
+
+    elif system == "Linux":
+        for path in (Path("/etc/machine-id"), Path("/var/lib/dbus/machine-id")):
+            try:
+                if path.exists():
+                    val = path.read_text(encoding="utf-8").strip()
+                    if val:
+                        return val
+            except Exception:
+                continue
+
+    elif system == "Darwin":
+        try:
+            out = subprocess.check_output(
+                ["ioreg", "-rd1", "-c", "IOPlatformExpertDevice"],
+                stderr=subprocess.DEVNULL,
+            ).decode("utf-8", errors="ignore")
+            match = re.search(r'"IOPlatformUUID"\s*=\s*"([^"]+)"', out)
+            if match:
+                return match.group(1).strip()
+        except Exception:
+            pass
+
+    return None
+
+
 def get_hardware_uuid() -> str:
-    """Generates a stable, unique ID based on the machine's hardware MAC address."""
+    """Generates a stable device ID from the OS MachineGuid, falling back to MAC if unavailable."""
+    raw_id = _read_os_machine_id()
+    if raw_id:
+        digest = hashlib.sha256(f"preflight:{raw_id}".encode("utf-8")).hexdigest()[:12]
+        return f"dev-{digest}"
+
     node = uuid.getnode()
     return f"dev-{uuid.UUID(int=node).hex[-12:]}"
 
@@ -45,10 +98,18 @@ def register_device(
     llm_provider: str = "Local LLM (Ollama)",
     llm_model: str = "",
 ) -> str:
-    """Registers this physical machine and persists LLM + device config cleanly."""
+    """Registers this physical machine while preserving any existing device_id on reconfigure."""
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 
-    device_id = get_hardware_uuid()
+    existing_device_id = None
+    if CONFIG_FILE.exists():
+        try:
+            existing_data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+            existing_device_id = (existing_data.get("device_id") or "").strip() or None
+        except Exception:
+            existing_device_id = None
+
+    device_id = existing_device_id or get_hardware_uuid()
     device_name = socket.gethostname()
     os_type = platform.system()
 

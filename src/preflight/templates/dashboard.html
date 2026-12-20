@@ -1,1097 +1,2111 @@
 <!DOCTYPE html>
-<html class="dark" lang="en">
+<html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>Preflight AI — Workspaces &amp; Device Telemetry</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Preflight AI — Workspaces &amp; Device Telemetry</title>
+  <link rel="icon" type="image/png" href="./assets/preflight_logo_hd.png" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    /* Hallmark · app+threejs production · dual-mode tokens · v2.0.0 */
 
-    <!-- Material Symbols Outlined -->
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
-    
-    <!-- Inter & JetBrains Mono Fonts -->
-    <link href="https://fonts.googleapis.com" rel="preconnect">
-    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS with Plugins -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "surface-bright": "#38393f",
-                        "on-primary": "#1000a9",
-                        "tertiary": "#4cd7f6",
-                        "on-surface-variant": "#c7c4d7",
-                        "primary-fixed-dim": "#c0c1ff",
-                        "on-secondary-fixed-variant": "#5516be",
-                        "on-tertiary": "#003640",
-                        "on-primary-fixed-variant": "#2f2ebe",
-                        "on-error-container": "#ffdad6",
-                        "surface-container-lowest": "#0d0e13",
-                        "surface-container": "#1e1f25",
-                        "primary": "#c0c1ff",
-                        "on-error": "#690005",
-                        "surface-container-high": "#292a2f",
-                        "secondary-fixed": "#e9ddff",
-                        "primary-fixed": "#e1e0ff",
-                        "surface-variant": "#34343a",
-                        "outline-variant": "#464554",
-                        "inverse-surface": "#e3e1e9",
-                        "surface-container-low": "#1a1b21",
-                        "on-secondary": "#3c0091",
-                        "surface": "#121318",
-                        "secondary": "#d0bcff",
-                        "on-secondary-fixed": "#23005c",
-                        "on-primary-fixed": "#07006c",
-                        "surface-tint": "#c0c1ff",
-                        "inverse-on-surface": "#2f3036",
-                        "on-surface": "#e3e1e9",
-                        "on-primary-container": "#0d0096",
-                        "tertiary-container": "#009eb9",
-                        "error-container": "#93000a",
-                        "on-tertiary-fixed-variant": "#004e5c",
-                        "secondary-container": "#571bc1",
-                        "error": "#ffb4ab",
-                        "primary-container": "#8083ff",
-                        "tertiary-fixed": "#acedff",
-                        "secondary-fixed-dim": "#d0bcff",
-                        "on-tertiary-fixed": "#001f26",
-                        "outline": "#908fa0",
-                        "on-background": "#e3e1e9",
-                        "surface-dim": "#121318",
-                        "on-secondary-container": "#c4abff",
-                        "on-tertiary-container": "#002f38",
-                        "inverse-primary": "#494bd6",
-                        "tertiary-fixed-dim": "#4cd7f6",
-                        "surface-container-highest": "#34343a",
-                        "background": "#121318"
-                    },
-                    fontFamily: {
-                        "headline-lg": ["Inter"],
-                        "headline-md": ["Inter"],
-                        "body-md": ["Inter"],
-                        "label-md": ["JetBrains Mono"],
-                        "label-sm": ["JetBrains Mono"],
-                        "code-sm": ["JetBrains Mono"],
-                        "code-md": ["JetBrains Mono"],
-                        "headline-xl": ["Inter"],
-                        "headline-sm": ["Inter"],
-                        "body-lg": ["Inter"],
-                        "body-sm": ["Inter"]
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Continuous Seamless Golden Spiral Vortex & Infinite Forward Tunnel */
-        @keyframes vortexContinuousSpinCW {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+    #pf-app[data-pf-theme="dark"] {
+      --pf-bg: #111318;
+      --pf-surface: rgba(24, 27, 34, 0.86);
+      --pf-surface-solid: #181b22;
+      --pf-surface-2: #21252f;
+      --pf-surface-inset: #13161c;
+      --pf-border: #2b303c;
+      --pf-border-strong: #41495c;
+      --pf-ink: #edf0f5;
+      --pf-ink-muted: #a1a8b5;
+      --pf-accent: #eab308;
+      --pf-accent-2: #38bdf8;
+      --pf-accent-soft: rgba(234, 179, 8, 0.14);
+      --pf-accent-ink: #111318;
+      --pf-focus: #facc15;
+      --pf-pass: #34d399;
+      --pf-pass-soft: rgba(52, 211, 153, 0.14);
+      --pf-warn: #fbbf24;
+      --pf-warn-soft: rgba(251, 191, 36, 0.14);
+      --pf-danger: #f87171;
+      --pf-danger-soft: rgba(248, 113, 113, 0.14);
+      --pf-nav-bg: rgba(17, 19, 24, 0.88);
+      --pf-shadow: 0 20px 50px -14px rgba(0, 0, 0, 0.72);
+      --pf-canvas-bg: #111318;
+      --pf-glare: rgba(255, 255, 255, 0.16);
+      --pf-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --pf-font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --pf-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      color-scheme: dark;
+    }
 
-        @keyframes vortexContinuousSpinFast {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+    #pf-app[data-pf-theme="light"] {
+      --pf-bg: #f4f6f9;
+      --pf-surface: rgba(252, 252, 253, 0.90);
+      --pf-surface-solid: #fcfcfd;
+      --pf-surface-2: #eef1f6;
+      --pf-surface-inset: #f0f2f6;
+      --pf-border: #dce1ea;
+      --pf-border-strong: #c0c8d6;
+      --pf-ink: #131722;
+      --pf-ink-muted: #4b5563;
+      --pf-accent: #b45309;
+      --pf-accent-2: #0369a1;
+      --pf-accent-soft: rgba(180, 83, 9, 0.10);
+      --pf-accent-ink: #fcfcfd;
+      --pf-focus: #b45309;
+      --pf-pass: #047857;
+      --pf-pass-soft: rgba(4, 120, 87, 0.10);
+      --pf-warn: #b45309;
+      --pf-warn-soft: rgba(180, 83, 9, 0.11);
+      --pf-danger: #b91c1c;
+      --pf-danger-soft: rgba(185, 28, 28, 0.10);
+      --pf-nav-bg: rgba(244, 246, 249, 0.92);
+      --pf-shadow: 0 18px 44px -14px rgba(19, 23, 34, 0.16);
+      --pf-canvas-bg: #e7e9ee;
+      --pf-glare: rgba(180, 83, 9, 0.11);
+      --pf-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --pf-font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --pf-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      color-scheme: light;
+    }
 
-        @keyframes forwardTunnelZoomLayer1 {
-            0% { transform: scale(0.72); opacity: 0; }
-            15% { opacity: 0.92; }
-            85% { opacity: 0.92; }
-            100% { transform: scale(1.85); opacity: 0; }
-        }
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+    }
 
-        @keyframes forwardTunnelZoomLayer2 {
-            0% { transform: scale(0.72); opacity: 0; }
-            15% { opacity: 0.95; }
-            85% { opacity: 0.95; }
-            100% { transform: scale(1.85); opacity: 0; }
-        }
+    #pf-app {
+      position: relative;
+      min-height: 100vh;
+      background-color: var(--pf-bg);
+      color: var(--pf-ink);
+      font-family: var(--pf-font-sans);
+      transition: background-color 180ms var(--pf-ease-out), color 180ms var(--pf-ease-out);
+      -webkit-font-smoothing: antialiased;
+    }
 
-        @keyframes forwardTunnelZoomLayer3 {
-            0% { transform: scale(0.72); opacity: 0; }
-            15% { opacity: 0.88; }
-            85% { opacity: 0.88; }
-            100% { transform: scale(1.85); opacity: 0; }
-        }
+    #pf-app ::selection {
+      background-color: var(--pf-accent-soft);
+      color: var(--pf-ink);
+    }
 
-        @keyframes singularityCorePulse {
-            0%, 100% { transform: scale(0.92); opacity: 0.9; box-shadow: 0 0 35px #f59e0b, 0 0 70px rgba(245,158,11,0.5); }
-            50% { transform: scale(1.15); opacity: 1; box-shadow: 0 0 50px #ffffff, 0 0 100px #fbbf24, 0 0 140px rgba(217,119,6,0.7); }
-        }
+    .pf-mono {
+      font-family: var(--pf-font-mono);
+      font-variant-numeric: tabular-nums;
+    }
 
-        .portal-filament-img {
-            image-rendering: -webkit-optimize-contrast;
-            image-rendering: crisp-edges;
-            filter: contrast(140%) brightness(0.92) saturate(125%);
-            mix-blend-mode: screen;
-            pointer-events: none;
-            will-change: transform, opacity;
-        }
+    .pf-focus:focus-visible {
+      outline: 2px solid var(--pf-focus);
+      outline-offset: 2px;
+    }
 
-        .vortex-infinite-spin { animation: vortexContinuousSpinCW 16s linear infinite; transform-origin: center center; }
-        .vortex-infinite-spin-secondary { animation: vortexContinuousSpinFast 12s linear infinite; transform-origin: center center; }
-        .vortex-tunnel-step-1 { animation: forwardTunnelZoomLayer1 4.5s linear infinite; transform-origin: center center; }
-        .vortex-tunnel-step-2 { animation: forwardTunnelZoomLayer2 4.5s linear infinite 1.5s; transform-origin: center center; }
-        .vortex-tunnel-step-3 { animation: forwardTunnelZoomLayer3 4.5s linear infinite 3.0s; transform-origin: center center; }
-        .singularity-core-dot { animation: singularityCorePulse 2.2s ease-in-out infinite; }
+    .pf-btn {
+      transition: transform 140ms var(--pf-ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .pf-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    @media (pointer: coarse) {
+      .pf-touch-target {
+        min-height: 44px;
+      }
+    }
 
-        /* Spatial Glassmorphism System */
-        .glass-surface {
-            background: rgba(22, 24, 34, 0.65);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-        }
-        
-        .glass-header {
-            background: rgba(14, 16, 22, 0.75);
-            backdrop-filter: blur(24px) saturate(190%);
-            -webkit-backdrop-filter: blur(24px) saturate(190%);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        }
-        
-        .glass-card {
-            background: rgba(26, 28, 38, 0.55);
-            backdrop-filter: blur(18px) saturate(170%);
-            -webkit-backdrop-filter: blur(18px) saturate(170%);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        
-        .glass-pill {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        }
-        
-        .glass-modal {
-            background: rgba(18, 20, 29, 0.94);
-            backdrop-filter: blur(28px) saturate(190%);
-            -webkit-backdrop-filter: blur(28px) saturate(190%);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-        }
+    .pf-card {
+      background-color: var(--pf-surface);
+      border: 1px solid var(--pf-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
 
-        /* 3D Tilt for Fine Pointer Devices on Cards */
-        .project-grid-container { perspective: 1000px; }
-        .project-card-3d {
-            transform-style: preserve-3d;
-            transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-            will-change: transform;
-        }
-        
-        .telemetry-feed-perspective { perspective: 1200px; }
-        .log-card-spatial {
-            transform-style: preserve-3d;
-            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
-            will-change: transform, box-shadow;
-            position: relative;
-        }
-        
-        .card-glare, .log-card-glare {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            border-radius: inherit;
-            opacity: 0;
-            transition: opacity 0.25s ease;
-            z-index: 15;
-            mix-blend-mode: overlay;
-        }
+    #three-bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.9;
+    }
 
-        @media (hover: hover) and (pointer: fine) {
-            .card-parallax-layer-high { transform: translateZ(16px); }
-            .card-parallax-layer-mid { transform: translateZ(10px); }
-            .card-parallax-layer-low { transform: translateZ(5px); }
-            .glass-card:hover { box-shadow: 0 20px 45px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
-            .log-card-spatial.glow-amber:hover { box-shadow: 0 18px 40px -8px rgba(245, 158, 11, 0.25), 0 0 25px -4px rgba(245, 158, 11, 0.25); border-color: rgba(245, 158, 11, 0.65) !important; }
-            .log-card-spatial.glow-emerald:hover { box-shadow: 0 18px 40px -8px rgba(52, 211, 153, 0.25), 0 0 25px -4px rgba(52, 211, 153, 0.25); border-color: rgba(52, 211, 153, 0.65) !important; }
-            .log-card-spatial.glow-error:hover { box-shadow: 0 18px 40px -8px rgba(239, 68, 68, 0.3), 0 0 28px -4px rgba(239, 68, 68, 0.35); border-color: rgba(239, 68, 68, 0.75) !important; }
-            .log-card-spatial:hover .status-bar-amber { box-shadow: 0 0 16px #f59e0b; width: 0.5rem; }
-            .log-card-spatial:hover .status-bar-emerald { box-shadow: 0 0 16px #34d399; width: 0.5rem; }
-            .log-card-spatial:hover .status-bar-error { box-shadow: 0 0 18px #ef4444; width: 0.5rem; }
-        }
+    /* Home Page: Full-Screen Smooth Scroll Animation */
+    #home-scroll-track {
+      position: relative;
+      width: 100%;
+      height: 440vh;
+      background-color: var(--pf-canvas-bg);
+      z-index: 2;
+    }
+    #home-sticky-stage {
+      position: sticky;
+      top: var(--pf-nav-height, 64px);
+      height: calc(100vh - var(--pf-nav-height, 64px));
+      height: calc(100dvh - var(--pf-nav-height, 64px));
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--pf-canvas-bg);
+    }
+    #home-scroll-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
 
-        .anime-card-active {
-            box-shadow: 0 0 30px -4px rgba(192, 193, 255, 0.35), inset 0 0 15px rgba(76, 215, 246, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-            border-color: rgba(192, 193, 255, 0.85) !important;
-        }
+    /* 3rd scroll-synced glassmorphic card directly below the 2 existing artwork cards */
+    #home-tagline-card {
+      position: absolute;
+      left: 50%;
+      top: 50.8%;
+      width: min(90vw, clamp(300px, 48.2vw, 900px));
+      padding: clamp(8px, 0.85vw, 13px) clamp(14px, 1.4vw, 22px);
+      border-radius: clamp(8px, 0.7vw, 12px);
+      background: linear-gradient(135deg, rgba(64, 72, 82, 0.56) 0%, rgba(44, 51, 60, 0.64) 100%);
+      backdrop-filter: blur(12px) saturate(120%);
+      -webkit-backdrop-filter: blur(12px) saturate(120%);
+      border: 1px solid rgba(255, 255, 255, 0.40);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      color: rgba(255, 255, 255, 0.96);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 0.75vw, 12px);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, 14px) scale(0.96);
+      will-change: transform, opacity;
+      z-index: 5;
+    }
+    #home-tagline-card p {
+      margin: 0;
+      font-size: clamp(11.5px, 1.02vw, 17px);
+      font-weight: 500;
+      line-height: 1.35;
+      letter-spacing: -0.005em;
+    }
 
-        /* Glass Buttons */
-        .glass-btn-pass { background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(5, 150, 105, 0.1) 100%); border: 1px solid rgba(52, 211, 153, 0.45); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
-        .glass-btn-warn { background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(217, 119, 6, 0.12) 100%); border: 1px solid rgba(251, 191, 36, 0.5); box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
-        .glass-btn-error { background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(185, 28, 28, 0.15) 100%); border: 1px solid rgba(248, 113, 113, 0.55); box-shadow: 0 4px 18px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+    /* 3D Tilt Cards & Spatial Log Rows */
+    .project-grid-container {
+      perspective: 1000px;
+    }
+    .project-card-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      will-change: transform;
+      position: relative;
+      overflow: hidden;
+    }
 
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .telemetry-feed-perspective {
+      perspective: 1200px;
+    }
+    .log-card-spatial {
+      transform-style: preserve-3d;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease, background-color 0.2s ease;
+      will-change: transform, box-shadow;
+      position: relative;
+      overflow: hidden;
+    }
 
-        /* Light Theme Integration */
-        html.light-theme, body.light-theme { background-color: #f1f5f9 !important; color: #0f172a !important; }
-        .light-theme .glass-header { background: rgba(255, 255, 255, 0.88) !important; border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important; box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.06) !important; }
-        .light-theme .glass-surface { background: rgba(255, 255, 255, 0.8) !important; border: 1px solid rgba(0, 0, 0, 0.08) !important; box-shadow: 0 16px 40px -10px rgba(15, 23, 42, 0.08) !important; }
-        .light-theme .glass-card { background: rgba(255, 255, 255, 0.72) !important; border: 1px solid rgba(0, 0, 0, 0.08) !important; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06) !important; }
-        .light-theme .glass-pill { background: rgba(241, 245, 249, 0.85) !important; border: 1px solid rgba(0, 0, 0, 0.08) !important; color: #334155 !important; }
-        .light-theme .glass-modal { background: rgba(255, 255, 255, 0.96) !important; border: 1px solid rgba(0, 0, 0, 0.1) !important; box-shadow: 0 25px 70px -15px rgba(15, 23, 42, 0.25) !important; }
-        .light-theme .text-on-surface, .light-theme h1, .light-theme h2, .light-theme h3, .light-theme h4 { color: #0f172a !important; }
-        .light-theme .text-on-surface-variant { color: #475569 !important; }
-        .light-theme .text-outline { color: #64748b !important; }
-        .light-theme .text-primary { color: #4f46e5 !important; }
-        .light-theme .text-tertiary { color: #0284c7 !important; }
-        .light-theme .anime-card-active { box-shadow: 0 0 24px -2px rgba(99, 102, 241, 0.35) !important; border-color: #6366f1 !important; }
-        .light-theme #profile-card .text-white { color: #0f172a !important; }
-    </style>
+    .card-glare, .log-card-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 15;
+      mix-blend-mode: overlay;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .card-parallax-layer-high { transform: translateZ(16px); }
+      .card-parallax-layer-low { transform: translateZ(5px); }
+      .log-card-spatial.glow-amber:hover {
+        box-shadow: 0 18px 40px -8px rgba(245, 158, 11, 0.25), 0 0 25px -4px rgba(245, 158, 11, 0.22);
+        border-color: rgba(245, 158, 11, 0.65) !important;
+      }
+      .log-card-spatial.glow-emerald:hover {
+        box-shadow: 0 18px 40px -8px rgba(52, 211, 153, 0.25), 0 0 25px -4px rgba(52, 211, 153, 0.22);
+        border-color: rgba(52, 211, 153, 0.65) !important;
+      }
+      .log-card-spatial.glow-error:hover {
+        box-shadow: 0 18px 40px -8px rgba(239, 68, 68, 0.28), 0 0 28px -4px rgba(239, 68, 68, 0.30);
+        border-color: rgba(239, 68, 68, 0.72) !important;
+      }
+    }
+
+    .pf-panel-enter {
+      animation: pfPanelIn 200ms var(--pf-ease-out) both;
+    }
+    @keyframes pfPanelIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    dialog.pf-dialog {
+      background-color: var(--pf-surface-solid);
+      color: var(--pf-ink);
+      border: 1px solid var(--pf-border-strong);
+      box-shadow: var(--pf-shadow);
+      padding: 0;
+      max-width: min(94vw, 52rem);
+      width: 100%;
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+    dialog.pf-dialog::backdrop {
+      background-color: rgba(8, 10, 14, 0.76);
+      backdrop-filter: blur(6px);
+    }
+    dialog.pf-dialog[open] {
+      animation: pfDialogIn 200ms var(--pf-ease-out) both;
+    }
+    @keyframes pfDialogIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Profile Portal Vortex */
+    @keyframes vortexContinuousSpinCW { to { transform: rotate(360deg); } }
+    @keyframes vortexContinuousSpinFast { to { transform: rotate(360deg); } }
+    @keyframes forwardTunnelZoomLayer1 {
+      0% { transform: scale(0.72); opacity: 0; }
+      15% { opacity: 0.92; }
+      85% { opacity: 0.92; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+    @keyframes forwardTunnelZoomLayer2 {
+      0% { transform: scale(0.72); opacity: 0; }
+      15% { opacity: 0.95; }
+      85% { opacity: 0.95; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+    @keyframes singularityCorePulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.9; box-shadow: 0 0 35px #f59e0b, 0 0 70px rgba(245, 158, 11, 0.5); }
+      50% { transform: scale(1.15); opacity: 1; box-shadow: 0 0 50px #ffffff, 0 0 100px #fbbf24, 0 0 140px rgba(217, 119, 6, 0.7); }
+    }
+    @keyframes profileSpinner { to { transform: rotate(360deg); } }
+
+    .vortex-infinite-spin { animation: vortexContinuousSpinCW 16s linear infinite; transform-origin: center center; }
+    .vortex-infinite-spin-secondary { animation: vortexContinuousSpinFast 12s linear infinite; transform-origin: center center; }
+    .vortex-tunnel-step-1 { animation: forwardTunnelZoomLayer1 4.5s linear infinite; transform-origin: center center; }
+    .vortex-tunnel-step-2 { animation: forwardTunnelZoomLayer2 4.5s linear infinite 1.5s; transform-origin: center center; }
+    .singularity-core-dot { animation: singularityCorePulse 2.2s ease-in-out infinite; }
+    .profile-ring-spin { animation: profileSpinner 0.9s linear infinite; }
+
+    #profile-overlay.is-closed .vortex-infinite-spin,
+    #profile-overlay.is-closed .vortex-infinite-spin-secondary,
+    #profile-overlay.is-closed .vortex-tunnel-step-1,
+    #profile-overlay.is-closed .vortex-tunnel-step-2,
+    #profile-overlay.is-closed .singularity-core-dot,
+    #profile-overlay.is-closed .profile-ring-spin {
+      animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pf-panel-enter,
+      dialog.pf-dialog[open],
+      .vortex-infinite-spin,
+      .vortex-infinite-spin-secondary,
+      .vortex-tunnel-step-1,
+      .vortex-tunnel-step-2,
+      .singularity-core-dot {
+        animation: none !important;
+        transition: opacity 150ms ease !important;
+      }
+      .project-card-3d,
+      .log-card-spatial {
+        transition: border-color 150ms ease, background-color 150ms ease !important;
+      }
+    }
+  </style>
 </head>
-<body class="bg-background text-on-surface min-h-screen font-body-md antialiased overflow-x-hidden relative selection:bg-primary-container selection:text-on-primary transition-colors duration-200">
+<body>
+  <div id="pf-app" data-pf-theme="dark">
+    <canvas id="three-bg-canvas" aria-hidden="true"></canvas>
 
-    <!-- HUD Grid Ambient Pattern -->
-    <div class="fixed inset-0 pointer-events-none z-0 opacity-25">
-        <div class="absolute inset-0" style="background-image: radial-gradient(rgba(192, 193, 255, 0.18) 1px, transparent 1px); background-size: 32px 32px;"></div>
-        <div class="absolute -top-48 left-1/4 w-[34rem] h-[34rem] bg-primary/20 rounded-full blur-[140px] pointer-events-none"></div>
-        <div class="absolute top-1/2 -right-24 w-96 h-96 bg-tertiary/15 rounded-full blur-[130px] pointer-events-none"></div>
-        <div class="absolute bottom-10 left-10 w-80 h-80 bg-secondary/15 rounded-full blur-[120px] pointer-events-none"></div>
-    </div>
+    <!-- UNIVERSAL NAVBAR -->
+    <header id="universal-navbar" class="sticky top-0 z-40 border-b backdrop-blur-md" style="background-color: var(--pf-nav-bg); border-color: var(--pf-border);">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div class="h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button type="button" data-nav-tab="home" class="pf-focus flex items-center gap-2 text-left cursor-pointer rounded-lg py-1 pr-1 shrink-0">
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center border p-1 shrink-0" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border);">
+                <img src="./assets/preflight_logo_hd.png" alt="Preflight AI logo" width="28" height="28" class="w-7 h-7 object-contain shrink-0" />
+              </div>
+              <span class="font-semibold text-sm sm:text-base tracking-tight whitespace-nowrap" style="color: var(--pf-ink);">Preflight AI</span>
+            </button>
 
-    <!-- HEADER -->
-    <header class="w-full glass-header sticky top-0 z-30 transition-all duration-200">
-        <div class="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-6 min-h-16 py-2.5">
-            <!-- Brand Title & Connected Nodes Status -->
-            <div class="flex items-center gap-2 sm:gap-4 shrink-0">
-                <div class="flex items-center gap-2 sm:gap-2.5">
-                    <div class="relative w-8 h-8 rounded-lg bg-surface-container-high/60 backdrop-blur-md border border-white/10 flex items-center justify-center shadow-[0_0_14px_rgba(99,102,241,0.35)] shrink-0">
-                        <span class="material-symbols-outlined text-primary text-xl" data-icon="shield">shield</span>
-                        <div class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-tertiary rounded-full animate-ping"></div>
-                        <div class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-tertiary rounded-full shadow-[0_0_8px_#4cd7f6]"></div>
-                    </div>
-                    <span class="font-headline-md text-base sm:text-headline-md font-bold tracking-tight text-primary whitespace-nowrap">Preflight AI</span>
-                </div>
-                <div class="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 rounded-full glass-pill font-label-sm text-[0.6875rem] sm:text-xs">
-                    <span class="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_6px_#4cd7f6] animate-pulse shrink-0"></span>
-                    <span class="text-on-surface-variant font-medium whitespace-nowrap hidden sm:inline" id="navbar-active-nodes-text">0 Active Nodes Connected</span>
-                    <span class="text-on-surface-variant font-medium whitespace-nowrap sm:hidden" id="navbar-active-nodes-text-mobile">0 Nodes</span>
-                </div>
+            <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-full border text-xs pf-mono shrink-0" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border); color: var(--pf-ink-muted);">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--pf-pass);" aria-hidden="true"></span>
+              <span id="navbar-active-nodes-text">0 Active Nodes Connected</span>
             </div>
-            
-            <!-- Theme Toggle & Profile Button -->
-            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                <button class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-lg glass-pill hover:bg-white/10 text-on-surface-variant hover:text-primary transition-all font-label-sm text-xs font-semibold cursor-pointer active:scale-95 shrink-0" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme">
-                    <span class="material-symbols-outlined text-base" data-icon="light_mode" id="theme-toggle-icon">light_mode</span>
-                    <span class="hidden md:inline" id="theme-toggle-label">Light Mode</span>
-                </button>
-                <button class="group relative flex items-center gap-2 sm:gap-2.5 pl-2 sm:pl-3 pr-2 sm:pr-3.5 py-1.5 rounded-lg glass-pill hover:bg-white/10 text-on-surface transition-all active:scale-95 cursor-pointer shrink-0" id="profile-btn" onclick="openProfile()" title="Open Developer Profile">
-                    <div class="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs ring-1 ring-primary/40 shrink-0">AC</div>
-                    <div class="text-left hidden xs:block sm:block">
-                        <div class="font-label-md text-xs leading-none font-semibold text-on-surface">Profile</div>
-                        <div class="font-label-sm text-[0.625rem] text-tertiary leading-tight mt-0.5 whitespace-nowrap">Aaryan Chavan</div>
-                    </div>
-                    <span class="material-symbols-outlined text-sm text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all ml-0.5 hidden sm:inline" data-icon="chevron_right">chevron_right</span>
-                </button>
-            </div>
+          </div>
+
+          <nav class="hidden md:flex items-center gap-1 p-1 rounded-xl border" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border);" role="tablist" aria-label="Primary pages">
+            <button type="button" role="tab" aria-selected="true" data-nav-tab="home" class="pf-nav-tab pf-btn pf-focus px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap cursor-pointer">Home</button>
+            <button type="button" role="tab" aria-selected="false" data-nav-tab="logs" class="pf-nav-tab pf-btn pf-focus px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap cursor-pointer">Logs &amp; Projects</button>
+            <button type="button" role="tab" aria-selected="false" data-nav-tab="commands" class="pf-nav-tab pf-btn pf-focus px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap cursor-pointer">Useful Commands</button>
+            <button type="button" role="tab" aria-selected="false" data-nav-tab="about" class="pf-nav-tab pf-btn pf-focus px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap cursor-pointer">About Us</button>
+          </nav>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="theme-toggle-btn" class="pf-btn pf-focus h-9 sm:min-w-[6.75rem] px-2.5 sm:px-3 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border); color: var(--pf-ink);" title="Toggle Light/Dark Theme">
+              <svg id="theme-icon-sun" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+              <svg id="theme-icon-moon" class="w-4 h-4 shrink-0 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+              <span id="theme-toggle-label" class="hidden sm:inline whitespace-nowrap">Light Mode</span>
+            </button>
+
+            <button type="button" id="profile-btn" class="pf-btn pf-focus h-9 pl-1.5 pr-2 sm:pr-3 rounded-lg border flex items-center gap-2 cursor-pointer" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border); color: var(--pf-ink);" title="Open Developer Profile">
+              <span class="w-6 h-6 rounded-md pf-mono text-xs font-semibold flex items-center justify-center shrink-0" style="background-color: var(--pf-accent); color: var(--pf-accent-ink);">AC</span>
+              <span class="hidden sm:inline text-xs font-semibold whitespace-nowrap" style="color: var(--pf-ink);">Aaryan Chavan</span>
+            </button>
+          </div>
         </div>
+
+        <div class="grid grid-cols-4 md:hidden gap-1 pb-2.5" role="tablist" aria-label="Primary pages mobile">
+          <button type="button" role="tab" aria-selected="true" data-nav-tab="home" class="pf-nav-tab pf-btn pf-focus pf-touch-target py-2 px-1 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap text-center cursor-pointer">Home</button>
+          <button type="button" role="tab" aria-selected="false" data-nav-tab="logs" aria-label="Logs and Projects" class="pf-nav-tab pf-btn pf-focus pf-touch-target py-2 px-1 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap text-center cursor-pointer">Logs</button>
+          <button type="button" role="tab" aria-selected="false" data-nav-tab="commands" aria-label="Useful Commands" class="pf-nav-tab pf-btn pf-focus pf-touch-target py-2 px-1 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap text-center cursor-pointer">Commands</button>
+          <button type="button" role="tab" aria-selected="false" data-nav-tab="about" aria-label="About Us" class="pf-nav-tab pf-btn pf-focus pf-touch-target py-2 px-1 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap text-center cursor-pointer">About Us</button>
+        </div>
+      </div>
     </header>
 
-    <!-- MAIN CONTENT -->
-    <main class="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 relative z-10 space-y-6">
-        
-        <!-- SECTION 1: ACTIVE WORKSPACE PROJECTS -->
-        <section class="space-y-3" id="projects">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="material-symbols-outlined text-primary text-xl shrink-0" data-icon="layers">layers</span>
-                    <h2 class="font-headline-sm text-sm sm:text-headline-sm uppercase tracking-wider text-on-surface font-semibold">Active Workspace Projects</h2>
-                    <span class="px-2.5 py-0.5 rounded-full glass-pill font-code-sm text-code-sm text-primary" id="monitored-projects-badge">1 Monitored</span>
-                </div>
-                <span class="font-label-sm text-[0.6875rem] sm:text-label-sm text-outline">Select project to load isolated device execution feed</span>
+    <!-- PAGE 1: HOME (Full-Screen Scroll Animation + 3rd Glassmorphic Card) -->
+    <section id="page-home" aria-label="Preflight AI scroll animation">
+      <div id="home-scroll-track">
+        <div id="home-sticky-stage">
+          <canvas id="home-scroll-canvas" width="1280" height="720"></canvas>
+          <div id="home-tagline-card" aria-hidden="true">
+            <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0 text-white/95" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.5-3 8.3-7 9.5C8 20.3 5 16.5 5 12V7l7-4z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12.2l1.8 1.8 3.5-3.8" />
+            </svg>
+            <p>Instant, private AI security checks built right into your Git workflow.</p>
+          </div>
+          <div id="home-fallback-picker" class="hidden absolute inset-0 flex items-center justify-center p-6 text-center" style="background-color: var(--pf-bg);">
+            <div class="pf-card rounded-2xl p-6 max-w-md space-y-3">
+              <p class="text-sm font-medium" style="color: var(--pf-ink);">Scroll frames could not load from local assets.</p>
+              <p class="text-xs leading-relaxed" style="color: var(--pf-ink-muted);">Run <span class="pf-mono">preflight dashboard</span> to sync assets or select the <span class="pf-mono">frames</span> folder below.</p>
+              <label class="pf-btn pf-focus inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" style="background-color: var(--pf-accent); color: var(--pf-accent-ink);">
+                Select Frames Folder
+                <input id="home-folder-input" type="file" webkitdirectory directory multiple accept="image/jpeg" class="hidden" />
+              </label>
             </div>
-            
-            <!-- Responsive Project Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 project-grid-container" id="project-grid-container">
-                <div class="text-center py-4 text-outline col-span-full">Loading your active projects...</div>
-            </div>
-        </section>
+          </div>
+        </div>
+      </div>
+    </section>
 
-        <!-- Live Status Bar -->
-        <div class="py-1.5 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs font-label-sm px-1 gap-1.5 sm:gap-4">
-            <div class="flex items-center gap-2 text-tertiary font-medium">
-                <span class="material-symbols-outlined text-sm animate-spin shrink-0" data-icon="sync">sync</span>
-                <span class="tracking-wider uppercase truncate" id="active-project-label">STREAMING LOGS...</span>
-            </div>
-            <div class="flex items-center gap-4 text-outline font-code-sm shrink-0">
-                <span class="hidden md:inline">Telemetry Buffer: Syncing</span>
-                <span class="flex items-center gap-1 text-primary"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span> Live Socket</span>
-            </div>
+    <!-- PAGE 2: LOGS & PROJECTS (Live Firestore Telemetry) -->
+    <main id="page-logs" class="pf-panel-enter hidden relative z-10 max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
+      <section class="space-y-3" id="projects" aria-labelledby="projects-heading">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <svg class="w-5 h-5 shrink-0" style="color: var(--pf-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+            <h1 id="projects-heading" class="text-base sm:text-lg font-semibold tracking-tight" style="color: var(--pf-ink);">Active Workspace Projects</h1>
+            <span id="monitored-projects-badge" class="px-2.5 py-0.5 rounded-full border pf-mono text-xs font-medium" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border); color: var(--pf-accent);">0 Monitored</span>
+          </div>
+          <span class="text-xs" style="color: var(--pf-ink-muted);">Select project to load isolated device execution feed</span>
         </div>
 
-        <!-- SECTION 2: MULTI-DEVICE EXECUTION & COMMIT TELEMETRY STREAM -->
-        <section class="rounded-2xl glass-surface overflow-hidden">
-            <!-- Stream Header -->
-            <div class="p-4 sm:p-5 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white/[0.02]">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-primary text-xl" data-icon="terminal">terminal</span>
-                        <h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Execution &amp; Commit Telemetry</h3>
-                    </div>
-                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Filter real-time commits across your physical dev rigs, laptops, and compute clusters.</p>
-                </div>
-                
-                <!-- Device Filter Tabs -->
-                <div class="flex items-center gap-2 font-label-sm text-label-sm overflow-x-auto no-scrollbar pb-1 sm:pb-0 max-w-full" id="device-filter-tabs">
-                    <button class="device-pill px-3.5 py-1.5 rounded-lg bg-primary/25 border border-primary/50 text-white font-semibold shadow-[0_0_15px_rgba(192,193,255,0.25)] backdrop-blur-md transition-all whitespace-nowrap shrink-0" onclick="filterDevice('all', this)" id="btn-filter-all">
-                        All Devices (0)
-                    </button>
-                </div>
+        <div id="project-grid-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 project-grid-container">
+          <div class="col-span-full text-center py-6 text-sm" style="color: var(--pf-ink-muted);">Loading your active projects...</div>
+        </div>
+      </section>
+
+      <div class="py-1 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs pf-mono px-1 gap-2" style="color: var(--pf-ink-muted);">
+        <div class="flex items-center gap-2 font-medium" style="color: var(--pf-accent-2);">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--pf-accent-2);" aria-hidden="true"></span>
+          <span id="active-project-label">Streaming logs: All projects</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span id="firestore-sync-status" class="hidden md:inline">Telemetry Buffer: Syncing</span>
+          <span class="flex items-center gap-1.5" style="color: var(--pf-pass);">
+            <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--pf-pass);" aria-hidden="true"></span>
+            <span id="firestore-conn-badge">Firestore Live</span>
+          </span>
+        </div>
+      </div>
+
+      <section class="pf-card rounded-2xl overflow-hidden" aria-labelledby="telemetry-heading">
+        <div class="p-4 sm:p-5 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-4" style="border-color: var(--pf-border); background-color: var(--pf-surface-inset);">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <svg class="w-5 h-5 shrink-0" style="color: var(--pf-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="4 17 10 11 4 5"></polyline>
+                <line x1="12" y1="19" x2="20" y2="19"></line>
+              </svg>
+              <h2 id="telemetry-heading" class="text-base sm:text-lg font-semibold" style="color: var(--pf-ink);">Execution &amp; Commit Telemetry</h2>
             </div>
-            
-            <!-- Logs Container -->
-            <div class="divide-y divide-white/5 max-h-[640px] overflow-y-auto relative p-2.5 sm:p-3 space-y-2.5 telemetry-feed-perspective" id="log-feed-container">
-                <div class="text-center py-10 text-outline">Loading live telemetry stream from Firestore...</div>
+            <p class="text-xs sm:text-sm mt-0.5" style="color: var(--pf-ink-muted);">Filter real-time commits across your connected workstations, laptops, and compute nodes.</p>
+          </div>
+
+          <div id="device-filter-tabs" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 max-w-full"></div>
+        </div>
+
+        <div id="log-feed-container" class="max-h-[640px] overflow-y-auto p-3 sm:p-4 space-y-2.5 telemetry-feed-perspective">
+          <div class="text-center py-10 text-sm" style="color: var(--pf-ink-muted);">Loading live telemetry stream from Firestore...</div>
+        </div>
+
+        <div class="p-3 sm:p-4 border-t flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs pf-mono gap-2" style="border-color: var(--pf-border); background-color: var(--pf-surface-inset); color: var(--pf-ink-muted);">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="flex items-center gap-1.5 font-medium" style="color: var(--pf-accent-2);">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--pf-accent-2);" aria-hidden="true"></span>
+              Real-Time Stream Attached
+            </span>
+            <span class="hidden sm:inline" aria-hidden="true">|</span>
+            <span>Buffer: Synced</span>
+          </div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span id="total-scans-footer">Scans: 0</span>
+            <span aria-hidden="true">|</span>
+            <span class="font-semibold" style="color: var(--pf-ink);">Avg AI Confidence: <span id="avg-confidence-footer">0</span>%</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PAGE 3: USEFUL COMMANDS -->
+    <main id="page-commands" class="pf-panel-enter hidden relative z-10 max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight" style="color: var(--pf-ink);">Useful Commands</h1>
+          <p class="text-sm mt-1" style="color: var(--pf-ink-muted);">Preflight AI CLI setup, Git diff inspection, Ollama local models, and MLOps retraining commands.</p>
+        </div>
+        <div class="w-full sm:w-80">
+          <label for="cmd-search" class="sr-only">Filter commands</label>
+          <input id="cmd-search" type="search" placeholder="Filter commands (e.g. init, ollama, diff)..." class="pf-focus w-full h-10 px-3.5 rounded-xl border text-sm" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border); color: var(--pf-ink);" />
+        </div>
+      </div>
+
+      <div id="commands-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 project-grid-container"></div>
+    </main>
+
+    <!-- PAGE 4: ABOUT US -->
+    <main id="page-about" class="pf-panel-enter hidden relative z-10 max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
+      <section class="pf-card rounded-2xl p-5 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 max-w-3xl">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border p-2.5 flex items-center justify-center shrink-0" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+            <img src="./assets/preflight_logo_hd.png" alt="Preflight AI geometric bird logo" width="64" height="64" class="w-full h-full object-contain" />
+          </div>
+          <div class="space-y-2 min-w-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight" style="color: var(--pf-ink);">About Preflight AI</h1>
+              <span class="pf-mono text-xs px-2.5 py-0.5 rounded-full border" style="background-color: var(--pf-accent-soft); border-color: var(--pf-accent); color: var(--pf-accent);">v1.0.0 · MIT</span>
             </div>
-            
-            <!-- Feed Footer -->
-            <div class="p-3 sm:p-3.5 bg-white/[0.02] border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs font-label-sm text-on-surface-variant gap-2 sm:gap-4">
-                <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-                    <span class="flex items-center gap-1.5 text-tertiary font-medium">
-                        <span class="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_6px_#4cd7f6] shrink-0"></span>
-                        Real-Time Socket Stream Attached
-                    </span>
-                    <span class="text-outline hidden sm:inline">|</span>
-                    <span class="text-outline sm:text-on-surface-variant">Buffer: 100% sync</span>
-                </div>
-                <div class="flex items-center gap-2 font-code-sm text-xs flex-wrap">
-                    <span id="total-scans-footer">Scans: 0</span>
-                    <span class="text-outline">|</span>
-                    <span class="text-primary font-semibold">Avg Gate: <span id="avg-gate-footer">0</span>ms</span>
-                </div>
+            <p class="text-sm sm:text-base leading-relaxed" style="color: var(--pf-ink-muted);">
+              Preflight AI is an autonomous Git <code class="pf-mono text-xs px-1.5 py-0.5 rounded" style="background-color: var(--pf-surface-inset); color: var(--pf-ink);">pre-push</code> quality and security gate. It screens staged and unpushed diffs locally using a lightweight machine-learning model, verifies findings with your chosen LLM, and gives you full control before code leaves your workstation.
+            </p>
+          </div>
+        </div>
+
+        <div class="pf-card rounded-xl p-4 sm:p-5 space-y-3 shrink-0 w-full lg:w-[340px]" style="background-color: var(--pf-surface-inset);">
+          <div class="space-y-1">
+            <h2 class="text-sm font-semibold" style="color: var(--pf-ink);">Support &amp; Issue Contact</h2>
+            <p class="text-xs leading-relaxed" style="color: var(--pf-ink-muted);">For any problems mail us at:</p>
+            <a href="mailto:Aaryan19chavan@gmail.com" class="pf-mono text-xs sm:text-sm font-semibold break-all pf-focus inline-block hover:underline" style="color: var(--pf-accent);">Aaryan19chavan@gmail.com</a>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="mailto:Aaryan19chavan@gmail.com?subject=Preflight%20AI%20Support" class="pf-btn pf-focus px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer" style="background-color: var(--pf-accent); color: var(--pf-accent-ink);">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                <path d="M3 7l9 6 9-6"></path>
+              </svg>
+              <span>Send Email</span>
+            </a>
+            <button type="button" id="about-copy-email-btn" class="pf-btn pf-focus min-w-[6.25rem] px-3.5 py-2 rounded-lg border text-xs font-medium text-center cursor-pointer" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border); color: var(--pf-ink);">
+              Copy Email
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="about-arch-heading">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <h2 id="about-arch-heading" class="text-base sm:text-lg font-semibold" style="color: var(--pf-ink);">Architecture &amp; Core Capabilities</h2>
+          <span class="text-xs" style="color: var(--pf-ink-muted);">How Preflight AI inspects commits before remote push</span>
+        </div>
+
+        <div id="about-pillars-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 project-grid-container">
+          <article class="pf-card project-card-3d rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="card-glare"></div>
+            <div class="space-y-2 relative z-10 card-parallax-layer-high">
+              <span class="pf-mono text-xs px-2 py-0.5 rounded border inline-block" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-accent);">01 · Git Hook</span>
+              <h3 class="text-base font-semibold" style="color: var(--pf-ink);">Pre-Push Gatekeeper</h3>
             </div>
-        </section>
+            <p class="text-xs sm:text-sm leading-relaxed relative z-10 card-parallax-layer-low" style="color: var(--pf-ink-muted);">
+              Installs cleanly into <code class="pf-mono text-xs">.git/hooks/pre-push</code>, extracts added code hunks while ignoring comments and imports, and prompts before pushing.
+            </p>
+          </article>
+
+          <article class="pf-card project-card-3d rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="card-glare"></div>
+            <div class="space-y-2 relative z-10 card-parallax-layer-high">
+              <span class="pf-mono text-xs px-2 py-0.5 rounded border inline-block" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-accent-2);">02 · Local ML</span>
+              <h3 class="text-base font-semibold" style="color: var(--pf-ink);">Offline-First Screening</h3>
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed relative z-10 card-parallax-layer-low" style="color: var(--pf-ink-muted);">
+              Caches a lightweight TF-IDF + security vocabulary classifier locally and syncs updated weights from Hugging Face only when a new version is released.
+            </p>
+          </article>
+
+          <article class="pf-card project-card-3d rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="card-glare"></div>
+            <div class="space-y-2 relative z-10 card-parallax-layer-high">
+              <span class="pf-mono text-xs px-2 py-0.5 rounded border inline-block" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-pass);">03 · Multi-LLM</span>
+              <h3 class="text-base font-semibold" style="color: var(--pf-ink);">Semantic Verification</h3>
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed relative z-10 card-parallax-layer-low" style="color: var(--pf-ink-muted);">
+              Supports local Ollama models as well as Gemini and Grok APIs to verify real vulnerabilities and suppress false positives on safe boilerplate.
+            </p>
+          </article>
+
+          <article class="pf-card project-card-3d rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="card-glare"></div>
+            <div class="space-y-2 relative z-10 card-parallax-layer-high">
+              <span class="pf-mono text-xs px-2 py-0.5 rounded border inline-block" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-warn);">04 · MLOps</span>
+              <h3 class="text-base font-semibold" style="color: var(--pf-ink);">Continuous Retraining</h3>
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed relative z-10 card-parallax-layer-low" style="color: var(--pf-ink-muted);">
+              Monthly GitHub Actions ingest reviewed GHSA security advisories, prune temporal records older than 3 years, and enforce a 5-fold CV F1 quality gate.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="pf-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <h2 class="text-base font-semibold" style="color: var(--pf-ink);">Project &amp; Maintainer Details</h2>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+              <dt style="color: var(--pf-ink-muted);">Author &amp; Lead Maintainer</dt>
+              <dd class="font-semibold text-sm mt-0.5" style="color: var(--pf-ink);">Aaryan Chavan</dd>
+            </div>
+            <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+              <dt style="color: var(--pf-ink-muted);">Package &amp; License</dt>
+              <dd class="pf-mono font-semibold text-sm mt-0.5" style="color: var(--pf-ink);">preflight-ai · MIT</dd>
+            </div>
+            <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+              <dt style="color: var(--pf-ink-muted);">Runtime &amp; CLI</dt>
+              <dd class="pf-mono font-semibold mt-0.5" style="color: var(--pf-ink);">Python &ge; 3.9 · Typer</dd>
+            </div>
+            <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+              <dt style="color: var(--pf-ink-muted);">Telemetry Storage</dt>
+              <dd class="pf-mono font-semibold mt-0.5" style="color: var(--pf-ink);">~/.preflight/ + Firestore</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="pf-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <h2 class="text-base font-semibold" style="color: var(--pf-ink);">Privacy, Support &amp; Quick Navigation</h2>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--pf-ink-muted);">
+              Your API keys, device identifiers, and telemetry credentials stay in your local <code class="pf-mono text-xs">~/.preflight/</code> directory and your own private Firebase project. For any problems mail us at <a href="mailto:Aaryan19chavan@gmail.com" class="pf-mono font-semibold hover:underline" style="color: var(--pf-accent);">Aaryan19chavan@gmail.com</a>.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" data-nav-tab="logs" class="pf-btn pf-focus px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-ink);">
+              View Logs &amp; Projects
+            </button>
+            <button type="button" data-nav-tab="commands" class="pf-btn pf-focus px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-ink);">
+              Browse Useful Commands
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- MODAL: COMMIT TELEMETRY INSPECTION -->
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xl transition-opacity duration-200 opacity-0 pointer-events-none p-2 sm:p-4 md:p-6" id="commit-inspection-modal" onclick="if(event.target === this) closeCommitInspection()">
-        <div class="relative w-full max-w-4xl max-h-[92vh] glass-modal rounded-2xl overflow-hidden flex flex-col transform transition-transform duration-200 scale-95 mx-auto" id="commit-inspection-card">
-            
-            <!-- Modal Header -->
-            <div class="p-3.5 sm:p-5 border-b border-white/10 flex items-center justify-between bg-white/[0.03] gap-2">
-                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl glass-pill flex items-center justify-center text-primary shadow-sm shrink-0">
-                        <span class="material-symbols-outlined text-lg sm:text-xl" data-icon="troubleshoot">troubleshoot</span>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 sm:gap-2">
-                            <span class="font-label-sm text-[0.625rem] sm:text-xs font-semibold text-primary uppercase tracking-wider whitespace-nowrap">COMMIT TELEMETRY</span>
-                            <span class="px-1.5 sm:px-2 py-0.5 rounded-full text-[0.625rem] font-code-sm glass-pill text-tertiary truncate" id="inspect-modal-hash"></span>
-                        </div>
-                        <h3 class="font-headline-sm text-sm sm:text-headline-sm text-on-surface font-semibold truncate max-w-xs sm:max-w-md" id="inspect-modal-title"></h3>
-                    </div>
-                </div>
-                <button class="p-1.5 sm:p-2 rounded-xl text-on-surface-variant hover:text-white glass-pill transition-colors cursor-pointer shrink-0" onclick="closeCommitInspection()" title="Close Inspection">
-                    <span class="material-symbols-outlined text-lg sm:text-xl" data-icon="close">close</span>
-                </button>
-            </div>
-            
-            <!-- Modal Content -->
-            <div class="overflow-y-auto p-3 sm:p-5 space-y-3 sm:space-y-4 font-body-sm">
-                <!-- Metadata Grid -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 font-code-sm text-xs">
-                    <div class="p-2.5 sm:p-3 rounded-xl glass-card">
-                        <span class="block text-outline font-label-sm text-[0.625rem]">BRANCH</span>
-                        <span class="text-primary font-medium flex items-center gap-1 mt-0.5 truncate" id="inspect-modal-branch"></span>
-                    </div>
-                    <div class="p-2.5 sm:p-3 rounded-xl glass-card">
-                        <span class="block text-outline font-label-sm text-[0.625rem]">DEVICE</span>
-                        <span class="text-tertiary font-medium truncate mt-0.5 block" id="inspect-modal-device"></span>
-                    </div>
-                    <div class="p-2.5 sm:p-3 rounded-xl glass-card">
-                        <span class="block text-outline font-label-sm text-[0.625rem]">RUNTIME IP</span>
-                        <span class="text-on-surface font-medium truncate mt-0.5 block" id="inspect-modal-ip">N/A</span>
-                    </div>
-                    <div class="p-2.5 sm:p-3 rounded-xl glass-card">
-                        <span class="block text-outline font-label-sm text-[0.625rem]">GATE STATUS</span>
-                        <span class="font-medium truncate mt-0.5 block" id="inspect-modal-status"></span>
-                    </div>
-                </div>
-                
-                <!-- Autonomous Check Box -->
-                <div class="p-3 sm:p-4 rounded-xl glass-card space-y-1.5 sm:space-y-2" id="inspect-modal-ai-box">
-                    <div class="flex items-center justify-between text-xs font-label-sm flex-wrap gap-1">
-                        <span class="flex items-center gap-1.5 font-bold" id="inspect-modal-ai-header-text"></span>
-                        <span class="text-outline text-[0.6875rem]">Preflight Sentinel v4.8</span>
-                    </div>
-                    <p class="text-on-surface-variant font-code-sm text-xs sm:text-code-sm leading-relaxed break-words" id="inspect-modal-ai-desc"></p>
-                </div>
-
-                <!-- Detailed AI Summary (Hidden by default) -->
-                <div class="hidden rounded-xl glass-card p-4 border border-tertiary/30 mt-2" id="inspect-modal-summary-box">
-                    <div class="text-xs font-label-sm text-tertiary font-bold mb-2 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-sm">summarize</span> Detailed AI Analysis Summary
-                    </div>
-                    <p class="text-on-surface font-body-sm text-sm leading-relaxed" id="inspect-modal-ai-summary-text"></p>
-                </div>
-
-                <!-- Action buttons -->
-                <div class="mt-4 flex gap-2 justify-end">
-                    <button class="px-3 py-1.5 text-xs font-label-sm glass-pill hover:bg-white/10 rounded-lg text-outline transition-colors" onclick="document.getElementById('inspect-modal-summary-box').classList.toggle('hidden')">
-                        Toggle Detailed Summary
-                    </button>
-                </div>
-            </div>
+    <dialog id="commit-inspection-dialog" class="pf-dialog" aria-labelledby="inspect-modal-title">
+      <div class="p-4 sm:p-5 border-b flex items-center justify-between gap-3" style="border-color: var(--pf-border); background-color: var(--pf-surface-inset);">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2 text-xs pf-mono">
+            <span class="font-semibold" style="color: var(--pf-accent);">Commit Telemetry</span>
+            <span id="inspect-modal-hash" class="px-2 py-0.5 rounded-md border" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border); color: var(--pf-accent-2);"></span>
+            <span id="inspect-modal-timestamp" style="color: var(--pf-ink-muted);"></span>
+          </div>
+          <h2 id="inspect-modal-title" class="text-base sm:text-lg font-semibold mt-1 truncate" style="color: var(--pf-ink);"></h2>
         </div>
-    </div>
+        <button type="button" id="inspect-close-btn" class="pf-btn pf-focus h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer" style="border-color: var(--pf-border); color: var(--pf-ink-muted);" aria-label="Close commit inspection">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+            <span class="block" style="color: var(--pf-ink-muted);">Branch</span>
+            <span id="inspect-modal-branch" class="pf-mono font-semibold mt-1 block truncate" style="color: var(--pf-ink);"></span>
+          </div>
+          <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+            <span class="block" style="color: var(--pf-ink-muted);">Device</span>
+            <span id="inspect-modal-device" class="pf-mono font-semibold mt-1 block truncate" style="color: var(--pf-accent-2);"></span>
+          </div>
+          <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+            <span class="block" style="color: var(--pf-ink-muted);">Project</span>
+            <span id="inspect-modal-project" class="pf-mono font-semibold mt-1 block truncate" style="color: var(--pf-ink);"></span>
+          </div>
+          <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+            <span class="block" style="color: var(--pf-ink-muted);">Gate Status</span>
+            <span id="inspect-modal-status" class="pf-mono font-semibold mt-1 block truncate"></span>
+          </div>
+        </div>
+
+        <div id="inspect-modal-ai-box" class="p-4 rounded-xl border space-y-1.5" style="background-color: var(--pf-surface-inset);">
+          <div class="flex items-center justify-between text-xs font-semibold flex-wrap gap-2">
+            <span id="inspect-modal-ai-header-text"></span>
+            <span class="pf-mono" style="color: var(--pf-ink-muted);">Preflight AI v1.0.0</span>
+          </div>
+          <p id="inspect-modal-ai-desc" class="text-sm leading-relaxed" style="color: var(--pf-ink-muted);"></p>
+        </div>
+
+        <div id="inspect-modal-summary-box" class="hidden rounded-xl border p-4 space-y-2" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+          <div class="text-xs font-semibold" style="color: var(--pf-accent-2);">Detailed AI Analysis Summary</div>
+          <p id="inspect-modal-ai-summary-text" class="text-sm leading-relaxed" style="color: var(--pf-ink);"></p>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="button" id="inspect-toggle-summary-btn" class="pf-btn pf-focus px-3.5 py-2 rounded-lg border text-xs font-medium cursor-pointer" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-ink);">
+            Toggle Detailed Summary
+          </button>
+        </div>
+      </div>
+    </dialog>
 
     <!-- OVERLAY: PROFILE PORTAL VORTEX -->
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-[#030406]/95 backdrop-blur-2xl transition-all duration-700 p-3 sm:p-4 opacity-0 pointer-events-none" id="profile-overlay">
-        <!-- Vortex Animation -->
-        <div class="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden" id="profile-vortex-stage" style="opacity: 0.3;">
-            <div class="absolute inset-0 bg-radial from-transparent via-[#06070a]/70 to-[#020305] pointer-events-none" style="background: radial-gradient(circle, rgba(180, 160, 120, 0.04) 0%, rgba(20, 18, 14, 0.2) 35%, rgba(6, 7, 10, 0.88) 65%, rgb(2, 3, 5) 100%);"></div>
-            <div class="absolute w-[180vw] h-[180vw] max-w-[2000px] max-h-[2000px] min-w-[700px] min-h-[700px] flex items-center justify-center pointer-events-none vortex-tunnel-step-1">
-                <div class="w-full h-full vortex-infinite-spin">
-                    <img alt="Golden Spiral Vortex Portal" class="w-full h-full object-contain rounded-full portal-filament-img" style="filter: contrast(125%) brightness(0.7) saturate(72%) sepia(18%); mix-blend-mode: screen; image-rendering: crisp-edges; opacity: 0.85;" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDW9nw0isB5YV21UlNDUJfmfTRhp_hE2VvjvAeN1hMidWkWelIzv6PN00I4TA5yLn7yOtQPmJJwnsXkOmsgM7TBq9ysEKl2yqFwpE3kUGuqMMPyJ6KZGSm9TFZh6vKQoB41_y6cduXvsmS-h65m_gAiAWa70JV4fp3cqmgE-_dJNgyFB6F8Os6d4zyPjXsZ_F8Zehu8ZFrx0OVjjSEHxDCKYs1-eRKE1FLD3v4MLbwH0m8kGS_a6zac">
-                </div>
-            </div>
-            <div class="absolute w-[180vw] h-[180vw] max-w-[2000px] max-h-[2000px] min-w-[700px] min-h-[700px] flex items-center justify-center pointer-events-none vortex-tunnel-step-2">
-                <div class="w-full h-full vortex-infinite-spin-secondary">
-                    <img alt="Golden Spiral Vortex Portal Secondary" class="w-full h-full object-contain rounded-full portal-filament-img" style="filter: contrast(125%) brightness(0.68) saturate(70%) sepia(18%); mix-blend-mode: screen; image-rendering: crisp-edges; opacity: 0.82;" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDW9nw0isB5YV21UlNDUJfmfTRhp_hE2VvjvAeN1hMidWkWelIzv6PN00I4TA5yLn7yOtQPmJJwnsXkOmsgM7TBq9ysEKl2yqFwpE3kUGuqMMPyJ6KZGSm9TFZh6vKQoB41_y6cduXvsmS-h65m_gAiAWa70JV4fp3cqmgE-_dJNgyFB6F8Os6d4zyPjXsZ_F8Zehu8ZFrx0OVjjSEHxDCKYs1-eRKE1FLD3v4MLbwH0m8kGS_a6zac">
-                </div>
-            </div>
-            <div class="absolute w-[180vw] h-[180vw] max-w-[2000px] max-h-[2000px] min-w-[700px] min-h-[700px] flex items-center justify-center pointer-events-none vortex-tunnel-step-3">
-                <div class="w-full h-full vortex-infinite-spin">
-                    <img alt="Golden Spiral Vortex Portal Tertiary" class="w-full h-full object-contain rounded-full portal-filament-img" style="filter: contrast(125%) brightness(0.66) saturate(68%) sepia(18%); mix-blend-mode: screen; image-rendering: crisp-edges; opacity: 0.8;" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDW9nw0isB5YV21UlNDUJfmfTRhp_hE2VvjvAeN1hMidWkWelIzv6PN00I4TA5yLn7yOtQPmJJwnsXkOmsgM7TBq9ysEKl2yqFwpE3kUGuqMMPyJ6KZGSm9TFZh6vKQoB41_y6cduXvsmS-h65m_gAiAWa70JV4fp3cqmgE-_dJNgyFB6F8Os6d4zyPjXsZ_F8Zehu8ZFrx0OVjjSEHxDCKYs1-eRKE1FLD3v4MLbwH0m8kGS_a6zac">
-                </div>
-            </div>
-            <div class="absolute w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-amber-100 singularity-core-dot pointer-events-none flex items-center justify-center z-10" style="opacity: 0.45; box-shadow: rgba(220, 205, 175, 0.25) 0px 0px 16px, rgba(180, 160, 120, 0.15) 0px 0px 30px;">
-                <div class="w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_12px_#f59e0b]"></div>
-            </div>
-            <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle, transparent 24%, rgba(3, 4, 7, 0.45) 62%, rgba(2, 3, 5, 0.96) 92%);"></div>
-        </div>
-        
-        <!-- Loading State -->
-        <div class="relative z-20 text-center space-y-4 w-full max-w-sm mx-auto px-4 hidden" id="profile-loading-state">
-            <div class="p-6 sm:p-8 rounded-2xl glass-modal shadow-[0_20px_50px_rgba(0,0,0,0.85)] border border-amber-400/30 backdrop-blur-2xl space-y-4 sm:space-y-5 max-w-sm mx-auto">
-                <div class="relative w-16 h-16 sm:w-20 sm:h-20 mx-auto flex items-center justify-center">
-                    <div class="absolute inset-0 rounded-full border border-amber-400/30"></div>
-                    <div class="absolute inset-0 rounded-full border-2 border-amber-400 border-t-transparent animate-spin"></div>
-                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full glass-pill flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.5)]">
-                        <span class="material-symbols-outlined text-xl sm:text-2xl text-amber-300 animate-pulse" data-icon="account_circle">account_circle</span>
-                    </div>
-                </div>
-                <div>
-                    <h3 class="font-headline-sm text-base sm:text-lg font-bold text-white tracking-wide">Opening profile page</h3>
-                    <p class="font-code-sm text-xs text-amber-300/80 mt-1">Traversing secure device telemetry nexus...</p>
-                </div>
-                <div class="flex justify-center gap-2 pt-1">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b] animate-ping"></span>
-                    <span class="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_8px_#4cd7f6] animate-ping" style="animation-delay: 0.2s"></span>
-                    <span class="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_#c0c1ff] animate-ping" style="animation-delay: 0.4s"></span>
-                </div>
-            </div>
+    <div id="profile-overlay" class="is-closed fixed inset-0 z-50 flex items-center justify-center bg-[#030406]/95 backdrop-blur-2xl transition-opacity duration-500 p-3 sm:p-4 opacity-0 pointer-events-none" role="dialog" aria-modal="true" aria-labelledby="profile-card-heading">
+      <canvas id="three-profile-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+
+      <div id="profile-vortex-stage" class="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden z-[1]" style="opacity: 0.3;">
+        <div id="profile-vortex-bg-grad" class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle, rgba(180, 160, 120, 0.05) 0%, rgba(20, 18, 14, 0.22) 35%, rgba(6, 7, 10, 0.85) 65%, rgb(2, 3, 5) 100%);"></div>
+
+        <div class="absolute w-[180vw] h-[180vw] max-w-[1600px] max-h-[1600px] min-w-[680px] min-h-[680px] flex items-center justify-center pointer-events-none vortex-tunnel-step-1">
+          <div class="w-full h-full vortex-infinite-spin flex items-center justify-center">
+            <svg viewBox="0 0 600 600" class="w-full h-full opacity-75" aria-hidden="true">
+              <circle cx="300" cy="300" r="265" fill="none" stroke="#fbbf24" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="38 18"/>
+              <circle cx="300" cy="300" r="195" fill="none" stroke="#f59e0b" stroke-opacity="0.48" stroke-width="2" stroke-dasharray="28 10"/>
+              <path d="M300,300 C340,260 390,280 410,330 C435,390 380,455 310,460 C220,468 150,390 155,295 C160,185 255,105 370,115" fill="none" stroke="#fcd34d" stroke-opacity="0.45" stroke-width="2.2"/>
+              <path d="M300,300 C260,340 210,320 190,270 C165,210 220,145 290,140 C380,132 450,210 445,305 C440,415 345,495 230,485" fill="none" stroke="#f59e0b" stroke-opacity="0.42" stroke-width="2"/>
+            </svg>
+          </div>
         </div>
 
-        <!-- Developer Profile Card -->
-        <div class="relative z-20 max-w-md w-full mx-auto max-h-[90vh] overflow-y-auto rounded-2xl glass-modal border-primary/60 p-5 sm:p-6 md:p-7 transform transition-all duration-500 scale-100" id="profile-card">
-            <button class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 p-1.5 sm:p-2 rounded-xl text-on-surface-variant hover:text-white glass-pill transition-colors cursor-pointer" onclick="closeProfile()" title="Close Profile">
-                <span class="material-symbols-outlined text-lg sm:text-xl" data-icon="close">close</span>
-            </button>
-            
-            <!-- Identity Header -->
-            <div class="flex items-center gap-3">
-                <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-primary to-secondary p-0.5 shadow-lg shrink-0">
-                    <div class="w-full h-full rounded-[14px] bg-surface-container-lowest/90 backdrop-blur-md flex items-center justify-center">
-                        <span class="material-symbols-outlined text-primary text-xl sm:text-2xl" data-icon="fingerprint">fingerprint</span>
-                    </div>
-                    <span class="absolute -bottom-1 -right-1 w-4 h-4 bg-tertiary rounded-full border-2 border-surface-container-lowest flex items-center justify-center shadow-[0_0_8px_#4cd7f6]">
-                        <span class="material-symbols-outlined text-[10px] text-on-tertiary font-bold" data-icon="check">check</span>
-                    </span>
-                </div>
-                <div class="min-w-0 pr-6">
-                    <span class="px-2 py-0.5 rounded-full glass-pill text-primary border-primary/30 font-label-sm text-[0.625rem] sm:text-xs font-semibold">DEVELOPER PROFILE</span>
-                    <h3 class="font-headline-md text-base sm:text-headline-md font-bold text-white mt-0.5 truncate">AARYAN CHAVAN</h3>
-                    <p class="font-label-sm text-[0.6875rem] sm:text-xs text-tertiary truncate">Preflight AI Lead Architect</p>
-                </div>
-            </div>
-            
-            <!-- Metadata Fields -->
-            <div class="mt-4 sm:mt-5 space-y-2.5 sm:space-y-3 font-code-sm text-xs sm:text-code-sm">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                    <div class="p-2.5 sm:p-3 rounded-xl glass-card">
-                        <span class="block text-outline font-label-sm text-[0.625rem]">NAME / GITHUB</span>
-                        <span class="text-on-surface font-semibold text-xs sm:text-sm">AARYAN CHAVAN</span>
-                    </div>
-                    <div class="p-2.5 sm:p-3 rounded-xl glass-card min-w-0">
-                        <span class="block text-outline font-label-sm text-[0.625rem]">EMAIL ADDRESS</span>
-                        <span class="text-on-surface font-semibold text-xs sm:text-sm select-all break-all">aaryan19chavan@gmail.com</span>
-                    </div>
-                </div>
-                
-                <!-- System ID -->
-                <div class="p-2.5 sm:p-3 rounded-xl glass-card space-y-1">
-                    <div class="flex items-center justify-between">
-                        <span class="text-outline font-label-sm text-[0.625rem]">LATEST FIREBASE USER ID</span>
-                        <span class="text-tertiary font-label-sm text-[0.625rem]">SYNCED</span>
-                    </div>
-                    <div class="text-primary font-mono break-all text-xs select-all glass-pill p-2 rounded-lg" id="profile-user-id">
-                        Awaiting telemetry...
-                    </div>
-                </div>
-                
-                <!-- Connected Devices -->
-                <div class="p-3 sm:p-3.5 rounded-xl glass-card space-y-2 sm:space-y-2.5">
-                    <div class="flex items-center justify-between border-b border-white/10 pb-2">
-                        <span class="text-primary font-label-sm text-[0.6875rem] sm:text-xs font-bold tracking-wider flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-sm text-tertiary shrink-0" data-icon="devices">devices</span>
-                            ACTIVE DEVICES (<span id="profile-active-devices-count">0</span>)
-                        </span>
-                        <span class="text-[0.625rem] sm:text-[0.6875rem] font-code-sm text-emerald-400 flex items-center gap-1 shrink-0">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>Real-time
-                        </span>
-                    </div>
-                    <div id="profile-devices-list" class="space-y-2">
-                        <!-- Dynamic rows injected here -->
-                        <div class="text-center text-outline text-xs py-2">No devices detected yet.</div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Actions -->
-            <div class="mt-4 sm:mt-5 pt-3 sm:pt-4 border-t border-white/10 flex items-center justify-between gap-2.5">
-                <button class="w-full py-2 sm:py-2.5 rounded-xl glass-pill hover:bg-white/10 text-on-surface font-label-md text-xs font-semibold transition-all text-center cursor-pointer active:scale-98" onclick="closeProfile()">
-                    Return to Hub
-                </button>
-                <button class="py-2 sm:py-2.5 px-4 sm:px-5 rounded-xl glass-btn-error text-error font-label-md text-xs font-semibold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-95" onclick="alert('Session Terminated.'); closeProfile();">
-                    <span class="material-symbols-outlined text-sm shrink-0" data-icon="logout">logout</span>
-                    <span>Sign Out</span>
-                </button>
-            </div>
+        <div class="absolute w-[180vw] h-[180vw] max-w-[1600px] max-h-[1600px] min-w-[680px] min-h-[680px] flex items-center justify-center pointer-events-none vortex-tunnel-step-2">
+          <div class="w-full h-full vortex-infinite-spin-secondary flex items-center justify-center">
+            <svg viewBox="0 0 600 600" class="w-full h-full opacity-70" aria-hidden="true">
+              <circle cx="300" cy="300" r="245" fill="none" stroke="#fde68a" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="55 22"/>
+              <circle cx="300" cy="300" r="150" fill="none" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="20 14"/>
+              <path d="M300,300 C255,255 275,205 325,185 C385,160 450,215 455,285 C463,375 385,445 290,440 C180,435 100,340 110,225" fill="none" stroke="#fbbf24" stroke-opacity="0.42" stroke-width="2"/>
+            </svg>
+          </div>
         </div>
+
+        <div class="absolute w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-amber-100 singularity-core-dot pointer-events-none flex items-center justify-center z-10" style="opacity: 0.5;">
+          <div class="w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_12px_#f59e0b]"></div>
+        </div>
+        <div id="profile-vortex-vignette" class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle, transparent 24%, rgba(3, 4, 7, 0.45) 62%, rgba(2, 3, 5, 0.96) 92%);"></div>
+      </div>
+
+      <div id="profile-loading-state" class="relative z-20 text-center w-full max-w-sm mx-auto px-4 hidden">
+        <div class="p-6 sm:p-8 rounded-2xl border border-amber-400/30 bg-[#12141d]/90 backdrop-blur-2xl shadow-2xl space-y-5">
+          <div class="relative w-16 h-16 sm:w-20 sm:h-20 mx-auto flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full border border-amber-400/30"></div>
+            <div class="absolute inset-0 rounded-full border-2 border-amber-400 border-t-transparent profile-ring-spin"></div>
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/5 border border-amber-300/30 flex items-center justify-center">
+              <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="8" r="4"></circle>
+                <path d="M4 20c1.8-3.6 5-5.2 8-5.2s6.2 1.6 8 5.2"></path>
+              </svg>
+            </div>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white tracking-wide">Opening profile page</h3>
+            <p class="pf-mono text-xs text-amber-300/85 mt-1">Traversing secure device telemetry nexus...</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="profile-card" class="relative z-20 max-w-lg w-full mx-auto max-h-[90vh] overflow-y-auto rounded-2xl border p-5 sm:p-6 transform transition-transform duration-300 scale-95 hidden" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border-strong); color: var(--pf-ink); box-shadow: var(--pf-shadow);">
+        <button type="button" id="profile-close-btn" class="pf-btn pf-focus absolute top-4 right-4 h-8 w-8 rounded-lg border flex items-center justify-center cursor-pointer" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-ink-muted);" aria-label="Close Profile">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+
+        <div class="flex items-center gap-3.5 pr-8">
+          <div class="w-12 h-12 rounded-xl pf-mono font-bold text-base flex items-center justify-center shrink-0" style="background-color: var(--pf-accent); color: var(--pf-accent-ink);">AC</div>
+          <div class="min-w-0">
+            <span class="text-xs font-medium" style="color: var(--pf-accent);">Developer Profile</span>
+            <h2 id="profile-card-heading" class="text-lg font-bold truncate" style="color: var(--pf-ink);">Aaryan Chavan</h2>
+            <p class="text-xs truncate" style="color: var(--pf-ink-muted);">Preflight AI Workspace</p>
+          </div>
+        </div>
+
+        <div class="mt-5 space-y-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+              <span class="block text-xs" style="color: var(--pf-ink-muted);">Developer</span>
+              <span class="font-semibold text-sm mt-0.5 block" style="color: var(--pf-ink);">Aaryan Chavan</span>
+            </div>
+            <div class="p-3 rounded-xl border min-w-0" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+              <span class="block text-xs" style="color: var(--pf-ink-muted);">Email Address</span>
+              <span class="pf-mono text-xs mt-1 block break-all" style="color: var(--pf-ink);">aaryan19chavan@gmail.com</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+              <span class="block text-xs" style="color: var(--pf-ink-muted);">Firebase User ID</span>
+              <span id="profile-user-id" class="pf-mono text-xs mt-1 block select-all" style="color: var(--pf-accent-2);">Awaiting telemetry...</span>
+            </div>
+            <div class="p-3 rounded-xl border" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+              <span class="block text-xs" style="color: var(--pf-ink-muted);">Configured LLM Engine</span>
+              <span id="profile-llm-engine" class="pf-mono text-xs mt-1 block truncate" style="color: var(--pf-accent);">Configured via preflight init</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl border space-y-2.5" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border);">
+            <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--pf-border);">
+              <span class="text-xs font-semibold" style="color: var(--pf-ink);">Active Devices (<span id="profile-active-devices-count">0</span>)</span>
+              <span class="pf-mono text-[11px]" style="color: var(--pf-pass);">Firestore Synced</span>
+            </div>
+            <div id="profile-devices-list" class="space-y-2">
+              <div class="text-center text-xs py-2" style="color: var(--pf-ink-muted);">No devices detected yet.</div>
+            </div>
+          </div>
+
+          <div id="profile-disconnect-confirm" class="hidden p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" style="background-color: var(--pf-danger-soft); border-color: var(--pf-danger);">
+            <span class="text-xs font-medium" style="color: var(--pf-ink);">Disconnect <code id="profile-disconnect-target" class="pf-mono font-semibold"></code> and delete its Firestore telemetry?</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="profile-disconnect-cancel" class="pf-btn pf-focus px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer" style="background-color: var(--pf-surface-solid); border-color: var(--pf-border); color: var(--pf-ink);">Cancel</button>
+              <button type="button" id="profile-disconnect-confirm-btn" class="pf-btn pf-focus px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer" style="background-color: var(--pf-danger); color: #ffffff;">Disconnect</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t flex items-center justify-between gap-2.5 flex-wrap" style="border-color: var(--pf-border);">
+          <button type="button" id="profile-theme-toggle-btn" class="pf-btn pf-focus h-9 px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-ink);" title="Switch Light/Dark Theme">
+            <svg id="profile-theme-icon-sun" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="profile-theme-icon-moon" class="w-4 h-4 shrink-0 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span id="profile-theme-toggle-label">Switch to Light Mode</span>
+          </button>
+          <button type="button" id="profile-return-btn" class="pf-btn pf-focus px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" style="background-color: var(--pf-accent); color: var(--pf-accent-ink);">
+            Return to Hub
+          </button>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <!-- JAVASCRIPT CONTROLLERS -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getFirestore, collection, query, orderBy, onSnapshot, deleteDoc, doc, getDocs } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+  <!-- LIVE FIREBASE + DASHBOARD LOGIC -->
+  <script type="module">
+    window.INJECTED_LOCAL_LOGS = []; // WILL BE REPLACED BY PYTHON
+    window.PREFLIGHT_LOCAL_CONFIG = {}; // WILL BE REPLACED BY PYTHON
 
-        // --- 1. FIREBASE CONFIGURATION ---
-        const firebaseConfig = {
-            apiKey: "YOUR_API_KEY_HERE",
-            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_PROJECT_ID.appspot.com",
-            messagingSenderId: "YOUR_SENDER_ID",
-            appId: "YOUR_APP_ID"
-        };
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getFirestore, collection, query, orderBy, onSnapshot, deleteDoc, doc, getDocs, setDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY_HERE",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
 
-        // State Containers
-        window.commitDb = {};
-        window.knownProjects = new Set();
-        window.knownDevices = new Map();
-        window.activeProjectFilter = 'all';
-        window.activeDeviceFilter = 'all';
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
-        // --- 2. UI & ANIMATION CONTROLLERS ---
-        window.toggleTheme = function() {
-            const isNowLight = document.documentElement.classList.toggle('light-theme');
-            document.body.classList.toggle('light-theme', isNowLight);
-            document.documentElement.classList.toggle('dark', !isNowLight);
-            document.getElementById('theme-toggle-icon').innerText = isNowLight ? 'dark_mode' : 'light_mode';
-            document.getElementById('theme-toggle-label').innerText = isNowLight ? 'Dark Mode' : 'Light Mode';
-        };
+    const USEFUL_COMMANDS = [
+      { cmd: 'preflight init', category: 'Setup', desc: 'Open the setup wizard to select an LLM provider, link Firebase telemetry, and install the Git pre-push hook.' },
+      { cmd: 'preflight init --reconfigure', category: 'Setup', desc: 'Switch between Gemini, Grok, or local Ollama models and update Firebase settings while keeping your device ID.' },
+      { cmd: 'preflight dashboard', category: 'Telemetry', desc: 'Sync local buffered logs to Firestore and launch this live telemetry dashboard in your browser.' },
+      { cmd: 'preflight run-hook', category: 'Gate', desc: 'Run the local ML risk screener and semantic LLM review manually against staged or unpushed commits.' },
+      { cmd: 'git diff --cached --unified=0', category: 'Git', desc: 'Inspect the exact staged diff lines that Preflight extracts into language-tagged code hunks.' },
+      { cmd: 'git diff @{u}..HEAD --stat', category: 'Git', desc: 'List files modified across local commits queued ahead of your remote tracking branch.' },
+      { cmd: 'ollama list', category: 'Local LLM', desc: 'Check which chat-capable local models are installed and available for offline pre-push reviews.' },
+      { cmd: 'ollama pull qwen2.5-coder:7b', category: 'Local LLM', desc: 'Download a local code-focused model so pre-push security gates run offline with zero API keys.' },
+      { cmd: 'git push --no-verify', category: 'Emergency', desc: 'Skip Git pre-push hooks for an urgent override (bypasses Preflight checks; use cautiously).' },
+      { cmd: 'python mlops/train_pipeline.py', category: 'MLOps', desc: 'Run GHSA advisory ingestion, 3-year temporal pruning, 5-fold CV training, and Hugging Face weight sync.' }
+    ];
 
-        window.selectProject = function(projectName, cardElement) {
-            if (window.activeProjectFilter === projectName) {
-                window.activeProjectFilter = 'all';
-                document.querySelectorAll('#project-grid-container .project-card-3d').forEach(c => {
-                    c.classList.remove('anime-card-active', 'border-primary/70');
-                    c.classList.add('border-white/10');
-                });
-                document.getElementById('active-project-label').innerText = `STREAMING LOGS: ALL PROJECTS`;
-            } else {
-                window.activeProjectFilter = projectName;
-                document.querySelectorAll('#project-grid-container .project-card-3d').forEach(c => {
-                    c.classList.remove('anime-card-active', 'border-primary/70');
-                    c.classList.add('border-white/10');
-                });
-                if (cardElement) {
-                    cardElement.classList.add('anime-card-active', 'border-primary/70');
-                    cardElement.classList.remove('border-white/10');
-                }
-                document.getElementById('active-project-label').innerText = `STREAMING LOGS: ${projectName.toUpperCase()} (ISOLATED DEVICE FEED)`;
-            }
-            renderLogs();
-        };
+    const state = {
+      theme: 'dark',
+      activePage: 'home',
+      activeProjectFilter: 'all',
+      activeDeviceFilter: 'all',
+      knownDevices: new Map(),
+      knownProjects: new Set(),
+      allReports: [],
+      pendingDisconnectId: null,
+      firestoreError: null
+    };
 
-        window.toggleAccordion = function(id) {
-            const el = document.getElementById(id);
-            if (el) {
-                el.classList.toggle('hidden');
-                const chev = document.getElementById('chevron-' + id);
-                if (chev) chev.classList.toggle('rotate-180');
-            }
-        };
+    const appEl = document.getElementById('pf-app');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointerHover = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-        window.filterDevice = function(deviceId, buttonElement) {
-            window.activeDeviceFilter = deviceId;
-            document.querySelectorAll('.device-pill').forEach(p => {
-                p.className = 'device-pill px-3.5 py-1.5 rounded-lg glass-pill hover:bg-white/10 text-on-surface-variant hover:text-on-surface transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0';
-            });
-            if (buttonElement) {
-                buttonElement.className = 'device-pill px-3.5 py-1.5 rounded-lg bg-primary/25 border border-primary/50 text-white font-semibold shadow-[0_0_15px_rgba(192,193,255,0.25)] backdrop-blur-md transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0';
-            }
-            renderLogs();
-        };
+    // Hydrate non-secret local CLI metadata (user_id, device_id, llm engine) if injected by cli.py
+    const localCfg = window.PREFLIGHT_LOCAL_CONFIG || {};
+    if (localCfg.user_id) {
+      document.getElementById('profile-user-id').textContent = localCfg.user_id;
+    }
+    if (localCfg.llm_provider || localCfg.llm_model) {
+      document.getElementById('profile-llm-engine').textContent =
+        [localCfg.llm_provider, localCfg.llm_model].filter(Boolean).join(' · ');
+    }
 
-        let profileTimer = null;
-        window.openProfile = function() {
-            const overlay = document.getElementById('profile-overlay');
-            overlay.classList.remove('opacity-0', 'pointer-events-none');
-            overlay.classList.add('opacity-100');
-            document.getElementById('profile-vortex-stage').style.opacity = '1';
-            document.getElementById('profile-loading-state').classList.remove('hidden');
-            document.getElementById('profile-card').classList.add('hidden', 'scale-95');
-            document.getElementById('profile-card').classList.remove('scale-100');
+    // Navbar height sync for sticky Home stage
+    const navbarEl = document.getElementById('universal-navbar');
+    function syncNavHeight() {
+      const h = navbarEl ? navbarEl.offsetHeight : 64;
+      appEl.style.setProperty('--pf-nav-height', `${h}px`);
+    }
+    if (typeof ResizeObserver !== 'undefined' && navbarEl) {
+      new ResizeObserver(() => {
+        syncNavHeight();
+        if (state.activePage === 'home') resizeCanvas();
+      }).observe(navbarEl);
+    }
+    syncNavHeight();
 
-            clearTimeout(profileTimer);
-            profileTimer = setTimeout(() => {
-                document.getElementById('profile-loading-state').classList.add('hidden');
-                document.getElementById('profile-vortex-stage').style.opacity = '0.3';
-                document.getElementById('profile-card').classList.remove('hidden');
-                setTimeout(() => {
-                    document.getElementById('profile-card').classList.remove('scale-95');
-                    document.getElementById('profile-card').classList.add('scale-100');
-                }, 50);
-            }, 2400);
-        };
+    function applyTheme(theme) {
+      state.theme = theme;
+      appEl.setAttribute('data-pf-theme', theme);
+      const isDark = theme === 'dark';
+      document.getElementById('theme-toggle-label').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      document.getElementById('theme-icon-sun').classList.toggle('hidden', !isDark);
+      document.getElementById('theme-icon-moon').classList.toggle('hidden', isDark);
 
-        window.closeProfile = function() {
-            document.getElementById('profile-overlay').classList.remove('opacity-100');
-            document.getElementById('profile-overlay').classList.add('opacity-0', 'pointer-events-none');
-            clearTimeout(profileTimer);
-        };
+      const pLabel = document.getElementById('profile-theme-toggle-label');
+      const pSun = document.getElementById('profile-theme-icon-sun');
+      const pMoon = document.getElementById('profile-theme-icon-moon');
+      if (pLabel && pSun && pMoon) {
+        pLabel.textContent = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+        pSun.classList.toggle('hidden', !isDark);
+        pMoon.classList.toggle('hidden', isDark);
+      }
 
-        window.openCommitInspection = function(hashKey) {
-            const data = window.commitDb[hashKey];
-            if (!data) return;
+      const pOverlay = document.getElementById('profile-overlay');
+      const pBgGrad = document.getElementById('profile-vortex-bg-grad');
+      const pVignette = document.getElementById('profile-vortex-vignette');
+      if (pOverlay) {
+        pOverlay.style.backgroundColor = isDark ? 'rgba(3, 4, 6, 0.95)' : 'rgba(241, 245, 249, 0.92)';
+      }
+      if (pBgGrad) {
+        pBgGrad.style.background = isDark
+          ? 'radial-gradient(circle, rgba(180, 160, 120, 0.05) 0%, rgba(20, 18, 14, 0.22) 35%, rgba(6, 7, 10, 0.85) 65%, rgb(2, 3, 5) 100%)'
+          : 'radial-gradient(circle, rgba(245, 158, 11, 0.08) 0%, rgba(244, 246, 249, 0.55) 45%, rgba(226, 232, 240, 0.92) 100%)';
+      }
+      if (pVignette) {
+        pVignette.style.background = isDark
+          ? 'radial-gradient(circle, transparent 24%, rgba(3, 4, 7, 0.45) 62%, rgba(2, 3, 5, 0.96) 92%)'
+          : 'radial-gradient(circle, transparent 30%, rgba(226, 232, 240, 0.45) 70%, rgba(241, 245, 249, 0.92) 96%)';
+      }
 
-            document.getElementById('inspect-modal-summary-box').classList.add('hidden');
+      window.dispatchEvent(new CustomEvent('pf-themechange', { detail: { theme } }));
+      if (state.activePage === 'home') {
+        lastDrawnIdx = -1;
+        drawFrameIndex(Math.round(currentFrame));
+      }
+    }
 
-            document.getElementById('inspect-modal-hash').innerText = data.hash;
-            document.getElementById('inspect-modal-title').innerText = data.title;
-            document.getElementById('inspect-modal-branch').innerHTML = `<span class="material-symbols-outlined text-xs">fork_right</span>${data.branch}`;
-            document.getElementById('inspect-modal-device').innerText = data.device;
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    });
+    document.getElementById('profile-theme-toggle-btn').addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    });
 
-            const statusEl = document.getElementById('inspect-modal-status');
-            statusEl.innerText = data.status;
-            statusEl.className = `font-medium truncate mt-0.5 block ${data.statusClass}`;
+    function switchPage(pageName, updateHash = true) {
+      if (!['home', 'logs', 'commands', 'about'].includes(pageName)) pageName = 'home';
+      state.activePage = pageName;
 
-            const aiHeaderEl = document.getElementById('inspect-modal-ai-header-text');
-            aiHeaderEl.innerHTML = `<span class="material-symbols-outlined text-sm shrink-0">smart_toy</span>Autonomous Pre-Commit Check: <span class="${data.statusClass}">${data.status}</span>`;
+      document.getElementById('page-home').classList.toggle('hidden', pageName !== 'home');
+      document.getElementById('page-logs').classList.toggle('hidden', pageName !== 'logs');
+      document.getElementById('page-commands').classList.toggle('hidden', pageName !== 'commands');
+      document.getElementById('page-about').classList.toggle('hidden', pageName !== 'about');
+      document.getElementById('three-bg-canvas').classList.toggle('hidden', pageName === 'home');
 
-            const aiBox = document.getElementById('inspect-modal-ai-box');
-            aiBox.className = `p-3 sm:p-4 rounded-xl glass-card space-y-1.5 sm:space-y-2 ${data.borderClass}`;
-
-            document.getElementById('inspect-modal-ai-desc').innerText = data.aiDesc;
-
-            const summaryText = document.getElementById('inspect-modal-ai-summary-text');
-            if (data.aiSummary) {
-                summaryText.innerText = data.aiSummary;
-            } else {
-                summaryText.innerText = "Detailed AI summary not available for this commit.";
-            }
-
-            const modal = document.getElementById('commit-inspection-modal');
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-            modal.classList.add('opacity-100');
-            document.getElementById('commit-inspection-card').classList.remove('scale-95');
-            document.getElementById('commit-inspection-card').classList.add('scale-100');
-        };
-
-        window.closeCommitInspection = function() {
-            document.getElementById('commit-inspection-modal').classList.remove('opacity-100');
-            document.getElementById('commit-inspection-modal').classList.add('opacity-0', 'pointer-events-none');
-            document.getElementById('commit-inspection-card').classList.remove('scale-100');
-            document.getElementById('commit-inspection-card').classList.add('scale-95');
-        };
-
-        window.disconnectDevice = async function(deviceId, btnElement) {
-            if (!confirm("Are you sure you want to disconnect and clear telemetry for device: " + deviceId + "?")) return;
-
-            btnElement.innerHTML = '<span class="material-symbols-outlined text-xs animate-spin">sync</span><span>Disconnecting...</span>';
-
-            try {
-                const q = query(collection(db, "reports"));
-                const querySnapshot = await getDocs(q);
-
-                let deletePromises = [];
-                querySnapshot.forEach((document) => {
-                    if (document.data().device_id === deviceId) {
-                        deletePromises.push(deleteDoc(doc(db, "reports", document.id)));
-                    }
-                });
-
-                await Promise.all(deletePromises);
-                window.knownDevices.delete(deviceId);
-                renderProfileDevices();
-                updateDeviceFilterTabs();
-                
-                alert(`Successfully disconnected device ${deviceId} and wiped its telemetry.`);
-            } catch (error) {
-                console.error("Error disconnecting device:", error);
-                alert("Failed to disconnect device. See console.");
-                btnElement.innerHTML = '<span class="material-symbols-outlined text-xs">link_off</span><span>Disconnect</span>';
-            }
-        };
-
-        function attach3DTiltToRow(row) {
-            if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-            const glare = row.querySelector('.log-card-glare');
-            row.addEventListener('mousemove', (e) => {
-                const rect = row.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                const cx = rect.width / 2;
-                const cy = rect.height / 2;
-                row.style.transform = `perspective(1200px) rotateX(${((y - cy)/cy)*-2.5}deg) rotateY(${((x - cx)/cx)*2}deg) translateZ(6px)`;
-                if (glare) { glare.style.opacity = '1'; glare.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 65%)`; }
-            });
-            row.addEventListener('mouseleave', () => {
-                row.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
-                if (glare) glare.style.opacity = '0';
-            });
+      document.querySelectorAll('.pf-nav-tab').forEach(tab => {
+        const isActive = tab.dataset.navTab === pageName;
+        tab.setAttribute('aria-selected', String(isActive));
+        if (isActive) {
+          tab.style.backgroundColor = 'var(--pf-accent)';
+          tab.style.color = 'var(--pf-accent-ink)';
+        } else {
+          tab.style.backgroundColor = 'transparent';
+          tab.style.color = 'var(--pf-ink-muted)';
         }
+      });
 
-        function attach3DTiltToProjectCard(card) {
-            if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-            const glare = card.querySelector('.card-glare');
-            card.addEventListener('mousemove', (e) => {
-                const r = card.getBoundingClientRect();
-                const x = e.clientX - r.left, y = e.clientY - r.top;
-                card.style.transform = `perspective(1000px) rotateX(${((y - r.height/2)/(r.height/2))*-7}deg) rotateY(${((x - r.width/2)/(r.width/2))*7}deg) scale3d(1.02, 1.02, 1.02)`;
-                if (glare) { glare.style.opacity = '1'; glare.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 70%)`; }
-            });
-            card.addEventListener('mouseleave', () => {
-                card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-                if (glare) glare.style.opacity = '0';
-            });
+      if (updateHash) history.replaceState(null, '', '#' + pageName);
+      window.dispatchEvent(new CustomEvent('pf-pagechange', { detail: { page: pageName } }));
+
+      if (pageName === 'home') {
+        syncNavHeight();
+        resizeCanvas();
+        scheduleFrameLoop();
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    }
+
+    document.querySelectorAll('[data-nav-tab]').forEach(el => {
+      el.addEventListener('click', () => switchPage(el.dataset.navTab));
+    });
+    window.addEventListener('hashchange', () => {
+      const h = location.hash.replace('#', '');
+      if (['home', 'logs', 'commands', 'about'].includes(h)) switchPage(h, false);
+    });
+
+    // =========================================================================
+    // HOME PAGE: 222-FRAME SCROLL ANIMATION + 3RD GLASSMORPHIC CARD
+    // =========================================================================
+    const TOTAL_FRAMES = 222;
+    const FRAME_BASE = './assets/frames/ezgif-frame-';
+    const canvas = document.getElementById('home-scroll-canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const homeTaglineCard = document.getElementById('home-tagline-card');
+    const frames = new Array(TOTAL_FRAMES);
+    const frameLoaded = new Array(TOTAL_FRAMES).fill(false);
+
+    let targetFrame = 0;
+    let currentFrame = 0;
+    let lastDrawnIdx = -1;
+    let rafId = null;
+    let lastTime = performance.now();
+
+    function pad3(n) { return String(n).padStart(3, '0'); }
+
+    function resizeCanvas() {
+      const stage = document.getElementById('home-sticky-stage');
+      if (!stage) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      lastDrawnIdx = -1;
+      drawFrameIndex(Math.round(currentFrame));
+      updateHomeGlassCard(currentFrame);
+    }
+
+    function findNearestLoaded(idx) {
+      if (frameLoaded[idx]) return idx;
+      for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
+        if (idx - offset >= 0 && frameLoaded[idx - offset]) return idx - offset;
+        if (idx + offset < TOTAL_FRAMES && frameLoaded[idx + offset]) return idx + offset;
+      }
+      return -1;
+    }
+
+    function drawFrameIndex(rawIdx) {
+      const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, rawIdx));
+      const idx = findNearestLoaded(clamped);
+      if (idx === -1 || !frames[idx]) return;
+      if (idx === lastDrawnIdx) return;
+
+      const img = frames[idx];
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (!cw || !ch) return;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, cw, ch);
+      lastDrawnIdx = idx;
+    }
+
+    function updateHomeGlassCard(frameFloat) {
+      if (!homeTaglineCard) return;
+      const rawT = (frameFloat - 148) / 24;
+      const t = Math.max(0, Math.min(1, rawT));
+      if (t <= 0.002) {
+        homeTaglineCard.style.opacity = '0';
+        homeTaglineCard.style.visibility = 'hidden';
+        return;
+      }
+      const eased = 1 - Math.pow(1 - t, 3);
+      homeTaglineCard.style.visibility = 'visible';
+      homeTaglineCard.style.opacity = eased.toFixed(3);
+      if (prefersReducedMotion) {
+        homeTaglineCard.style.transform = 'translate(-50%, 0)';
+      } else {
+        const yPx = ((1 - eased) * 14).toFixed(2);
+        const sc = (0.96 + 0.04 * eased).toFixed(4);
+        homeTaglineCard.style.transform = `translate(-50%, ${yPx}px) scale(${sc})`;
+      }
+    }
+
+    function computeTargetFrame() {
+      const track = document.getElementById('home-scroll-track');
+      const stage = document.getElementById('home-sticky-stage');
+      if (!track || !stage) return 0;
+      const scrollable = Math.max(1, track.offsetHeight - stage.offsetHeight);
+      const scrolled = Math.max(0, Math.min(scrollable, window.scrollY - track.offsetTop));
+      return (scrolled / scrollable) * (TOTAL_FRAMES - 1);
+    }
+
+    function animateScrollFrames(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (state.activePage !== 'home') { rafId = null; return; }
+
+      targetFrame = computeTargetFrame();
+      if (prefersReducedMotion) {
+        currentFrame = targetFrame;
+      } else {
+        const factor = 1 - Math.exp(-12 * dt);
+        currentFrame += (targetFrame - currentFrame) * factor;
+        if (Math.abs(targetFrame - currentFrame) < 0.04) currentFrame = targetFrame;
+      }
+
+      drawFrameIndex(Math.round(currentFrame));
+      updateHomeGlassCard(currentFrame);
+
+      if (Math.abs(targetFrame - currentFrame) >= 0.04) {
+        rafId = requestAnimationFrame(animateScrollFrames);
+      } else {
+        rafId = null;
+      }
+    }
+
+    function scheduleFrameLoop() {
+      if (state.activePage !== 'home') return;
+      if (rafId === null) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(animateScrollFrames);
+      }
+    }
+
+    window.addEventListener('scroll', scheduleFrameLoop, { passive: true });
+    window.addEventListener('resize', resizeCanvas, { passive: true });
+
+    function loadFrameFromUrl(idx, url) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        frames[idx] = img;
+        frameLoaded[idx] = true;
+        if (idx === 0 || Math.abs(idx - Math.round(currentFrame)) <= 2) {
+          lastDrawnIdx = -1;
+          drawFrameIndex(Math.round(currentFrame));
         }
+      };
+      img.onerror = () => {
+        if (idx === 0) document.getElementById('home-fallback-picker').classList.remove('hidden');
+      };
+      img.src = url;
+    }
 
-        // --- 3. DYNAMIC UI RENDERING LOGIC ---
-
-        function updateDeviceFilterTabs() {
-            const tabsContainer = document.getElementById('device-filter-tabs');
-
-            let html = `<button class="device-pill px-3.5 py-1.5 rounded-lg ${window.activeDeviceFilter === 'all' ? 'bg-primary/25 border border-primary/50 text-white shadow-[0_0_15px_rgba(192,193,255,0.25)]' : 'glass-pill hover:bg-white/10 text-on-surface-variant'} font-semibold backdrop-blur-md transition-all whitespace-nowrap shrink-0" onclick="filterDevice('all', this)" id="btn-filter-all">
-                All Devices (${window.knownDevices.size})
-            </button>`;
-
-            window.knownDevices.forEach((details, deviceId) => {
-                const isActive = window.activeDeviceFilter === deviceId;
-                const btnClass = isActive ? 'bg-primary/25 border border-primary/50 text-white shadow-[0_0_15px_rgba(192,193,255,0.25)]' : 'glass-pill hover:bg-white/10 text-on-surface-variant hover:text-on-surface';
-
-                let icon = 'terminal';
-                if (details.os.toLowerCase().includes('mac')) icon = 'laptop_mac';
-                if (details.os.toLowerCase().includes('win')) icon = 'desktop_windows';
-                if (details.os.toLowerCase().includes('linux')) icon = 'dns';
-
-                html += `
-                    <button class="device-pill px-3.5 py-1.5 rounded-lg ${btnClass} transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0" onclick="filterDevice('${deviceId}', this)">
-                        <span class="material-symbols-outlined text-sm shrink-0">${icon}</span>
-                        <span class="font-code-sm text-xs truncate max-w-[120px]">${deviceId}</span>
-                    </button>
-                `;
-            });
-
-            tabsContainer.innerHTML = html;
+    function preloadDefaultSequence() {
+      loadFrameFromUrl(0, `${FRAME_BASE}001.jpg`);
+      for (let i = 8; i < TOTAL_FRAMES; i += 8) {
+        loadFrameFromUrl(i, `${FRAME_BASE}${pad3(i + 1)}.jpg`);
+      }
+      setTimeout(() => {
+        for (let i = 1; i < TOTAL_FRAMES; i++) {
+          if (i % 8 !== 0) loadFrameFromUrl(i, `${FRAME_BASE}${pad3(i + 1)}.jpg`);
         }
+      }, 60);
+    }
 
-        function renderProfileDevices() {
-            const listContainer = document.getElementById('profile-devices-list');
-            const countEl = document.getElementById('profile-active-devices-count');
-            const navbarCountEl = document.getElementById('navbar-active-nodes-text');
-            const navbarCountMobileEl = document.getElementById('navbar-active-nodes-text-mobile');
+    document.getElementById('home-folder-input').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || [])
+        .filter(f => /\.(jpe?g|png|webp)$/i.test(f.name))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      if (!files.length) return;
+      document.getElementById('home-fallback-picker').classList.add('hidden');
+      files.slice(0, TOTAL_FRAMES).forEach((file, idx) => loadFrameFromUrl(idx, URL.createObjectURL(file)));
+    });
 
-            countEl.innerText = window.knownDevices.size;
-            navbarCountEl.innerText = `${window.knownDevices.size} Active Nodes Connected`;
-            navbarCountMobileEl.innerText = `${window.knownDevices.size} Nodes`;
+    // =========================================================================
+    // 3D HOVER SIDE-TILT + GLARE (rAF-throttled)
+    // =========================================================================
+    function attach3DTiltToProjectCard(card) {
+      if (prefersReducedMotion || !finePointerHover.matches) return;
+      const glare = card.querySelector('.card-glare');
+      let framePending = false;
+      let lastX = 0, lastY = 0;
 
-            if (window.knownDevices.size === 0) {
-                listContainer.innerHTML = '<div class="text-center text-outline text-xs py-2">No active devices detected yet. Run `preflight run-hook` to sync.</div>';
-                return;
-            }
-
-            let html = '';
-            window.knownDevices.forEach((details, deviceId) => {
-                let icon = 'terminal';
-                let themeClass = 'text-primary';
-
-                if (details.os.toLowerCase().includes('mac')) { icon = 'laptop_mac'; themeClass = 'text-tertiary'; }
-                else if (details.os.toLowerCase().includes('win')) { icon = 'desktop_windows'; themeClass = 'text-outline'; }
-                else if (details.os.toLowerCase().includes('linux')) { icon = 'dns'; themeClass = 'text-emerald-400'; }
-
-                html += `
-                <div class="flex flex-col xs:flex-row items-start xs:items-center justify-between gap-2 p-2 sm:p-2.5 rounded-lg glass-pill" id="device-row-${deviceId}">
-                    <div class="flex items-start gap-2 flex-1 min-w-0">
-                        <span class="material-symbols-outlined ${themeClass} text-base sm:text-lg mt-0.5 shrink-0">${icon}</span>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-center justify-between gap-1 flex-wrap">
-                                <span class="text-white font-medium text-xs font-code-sm truncate">${deviceId}</span>
-                                <span class="device-status-badge px-1.5 py-0.5 rounded-full text-[0.625rem] font-code-sm bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">Active now</span>
-                            </div>
-                            <div class="text-[0.625rem] text-on-surface-variant font-code-sm flex flex-wrap items-center gap-x-1.5 mt-0.5">
-                                <span class="text-tertiary">User: ${details.user_id}</span><span>•</span><span>OS: ${details.os}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <button class="px-2 py-1 rounded-lg glass-pill hover:bg-white/10 text-outline hover:text-error text-[0.6875rem] font-label-sm transition-colors flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer self-end xs:self-auto" onclick="disconnectDevice('${deviceId}', this)">
-                        <span class="material-symbols-outlined text-xs">link_off</span><span>Disconnect</span>
-                    </button>
-                </div>
-                `;
-            });
-            listContainer.innerHTML = html;
-        }
-
-        function updateProjectsGrid(allDataRows) {
-            const container = document.getElementById('project-grid-container');
-            const badge = document.getElementById('monitored-projects-badge');
-
-            if (window.knownProjects.size === 0) {
-                container.innerHTML = '<div class="text-center py-4 text-outline col-span-full">Awaiting your first project telemetry... Run `git push` to register a repository.</div>';
-                badge.innerText = '0 Monitored';
-                return;
-            }
-
-            badge.innerText = `${window.knownProjects.size} Monitored`;
-
-            let projectStats = {};
-            window.knownProjects.forEach(proj => {
-                projectStats[proj] = { totalRuns: 0, passes: 0, latestRisk: 'LOW' };
-            });
-
-            allDataRows.forEach(doc => {
-                const d = doc.data();
-                const projName = d.project_name || 'preflight-ai';
-                window.knownProjects.add(projName);
-
-                if (!projectStats[projName]) projectStats[projName] = { totalRuns: 0, passes: 0, latestRisk: 'LOW' };
-
-                projectStats[projName].totalRuns++;
-
-                let popup = {};
-                try { popup = typeof d.popup === 'string' ? JSON.parse(d.popup) : (d.popup || {}); } catch(e) {}
-                const risk = popup.risk_level || 'LOW';
-                
-                if (risk === 'LOW') projectStats[projName].passes++;
-                if (risk === 'HIGH') projectStats[projName].latestRisk = 'HIGH';
-                else if (risk === 'MEDIUM' && projectStats[projName].latestRisk !== 'HIGH') projectStats[projName].latestRisk = 'MEDIUM';
-            });
-
-            let html = '';
-            let projIndex = 1;
-
-            window.knownProjects.forEach(projName => {
-                const stats = projectStats[projName];
-                const passRate = stats.totalRuns > 0 ? Math.round((stats.passes / stats.totalRuns) * 100) : 100;
-                const isActive = window.activeProjectFilter === projName;
-
-                let borderClass = 'border-white/10';
-                let cardClass = isActive ? 'anime-card-active border-primary/70' : 'hover:border-primary/50';
-                let statusPill = `<span class="px-2 py-0.5 rounded-full text-[0.6875rem] font-code-sm font-semibold glass-pill text-on-surface-variant border-white/10 shrink-0">READY</span>`;
-                let leftBar = `bg-primary/70 shadow-[0_0_10px_rgba(192,193,255,0.4)]`;
-
-                if (stats.latestRisk === 'HIGH') {
-                    statusPill = `<span class="px-2 py-0.5 rounded-full text-[0.6875rem] font-code-sm font-semibold glass-pill text-error border-error/40 shrink-0">CRITICAL</span>`;
-                    leftBar = `bg-error/80 shadow-[0_0_12px_rgba(239,68,68,0.6)]`;
-                    if (!isActive) cardClass = 'hover:border-error/80';
-                } else if (stats.latestRisk === 'MEDIUM') {
-                    statusPill = `<span class="px-2 py-0.5 rounded-full text-[0.6875rem] font-code-sm font-semibold glass-pill text-amber-300 border-amber-500/40 shrink-0">RISK</span>`;
-                    leftBar = `bg-amber-400/80 shadow-[0_0_12px_rgba(245,158,11,0.6)]`;
-                    if (!isActive) cardClass = 'hover:border-amber-400/80';
-                } else if (stats.totalRuns > 0) {
-                    statusPill = `<span class="px-2 py-0.5 rounded-full text-[0.6875rem] font-code-sm font-semibold glass-pill text-emerald-300 border-emerald-500/40 shrink-0">PASSED</span>`;
-                    leftBar = `bg-emerald-400/80 shadow-[0_0_12px_rgba(52,211,153,0.5)]`;
-                    if (!isActive) cardClass = 'hover:border-emerald-400/80';
-                }
-
-                html += `
-                <div class="group relative rounded-xl glass-card p-4 sm:p-5 cursor-pointer project-card-3d overflow-hidden w-full flex flex-col justify-between ${cardClass}" onclick="selectProject('${projName}', this)">
-                    <div class="card-glare" style="opacity: 0;"></div>
-                    <div class="absolute left-0 top-0 bottom-0 w-1.5 ${leftBar}"></div>
-                    <div>
-                        <div class="flex items-start justify-between gap-2 card-parallax-layer-high">
-                            <div class="min-w-0">
-                                <span class="font-label-sm text-label-sm text-outline font-semibold tracking-wider">PROJECT 0${projIndex}</span>
-                                <h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors flex items-center gap-1.5 mt-0.5 truncate">
-                                    <span class="truncate">${projName}</span>
-                                </h3>
-                            </div>
-                            ${statusPill}
-                        </div>
-                    </div>
-                    <div>
-                        <div class="mt-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2 font-code-sm text-code-sm card-parallax-layer-low">
-                            <div><span class="block text-[0.625rem] text-outline uppercase font-label-sm">Total Runs</span><span class="text-on-surface font-semibold text-xs sm:text-sm">${stats.totalRuns}</span></div>
-                            <div><span class="block text-[0.625rem] text-outline uppercase font-label-sm">Pass Rate</span><span class="text-tertiary font-semibold text-xs sm:text-sm">${passRate}%</span></div>
-                        </div>
-                    </div>
-                </div>
-                `;
-                projIndex++;
-            });
-
-            container.innerHTML = html;
-            document.querySelectorAll('#project-grid-container .project-card-3d').forEach(card => attach3DTiltToProjectCard(card));
-        }
-
-        let globalSnapshotData = [];
-
-        function renderLogs() {
-            const container = document.getElementById('log-feed-container');
-            container.innerHTML = '';
-
-            document.getElementById('total-scans-footer').innerText = `Scans: ${globalSnapshotData.length}`;
-
-            if (globalSnapshotData.length === 0) {
-                container.innerHTML = '<div class="text-center py-10 text-outline">No telemetry received yet. Run `git push` to intercept a commit.</div>';
-                return;
-            }
-
-            let renderedCount = 0;
-            let totalConfidence = 0;
-
-            globalSnapshotData.forEach((doc) => {
-                const data = doc.data();
-                const reportId = data.report_id || doc.id;
-                const shortHash = '#' + reportId.substring(0, 7);
-                const branchName = data.branch || 'main';
-                const devId = data.device_id || 'Unknown Device';
-                const projName = data.project_name || 'preflight-ai';
-
-                if (window.activeProjectFilter !== 'all' && projName !== window.activeProjectFilter) return;
-                if (window.activeDeviceFilter !== 'all' && devId !== window.activeDeviceFilter) return;
-
-                renderedCount++;
-
-                let aiData = {};
-                try { aiData = typeof data.popup === 'string' ? JSON.parse(data.popup) : data.popup; } catch(e) {}
-
-                const riskLevel = aiData.risk_level || 'UNKNOWN';
-                const conf = aiData.confidence_percentage || 0;
-                totalConfidence += parseInt(conf) || 100;
-
-                let glow = 'glow-emerald', icon = 'check_circle', textClass = 'text-emerald-400', barClass = 'bg-emerald-400', btnClass = 'glass-btn-pass', btnText = 'VERIFIED PASS', border = 'border-emerald-400/25', statusClass = 'text-emerald-400', barName = 'status-bar-emerald';
-                let borderClass = 'border-emerald-400/25';
-
-                if (riskLevel === 'MEDIUM') {
-                    glow = 'glow-amber'; icon = 'warning'; textClass = 'text-amber-400'; barClass = 'bg-amber-400'; btnClass = 'glass-btn-warn'; btnText = 'CONTINUE PUSH'; border = 'border-amber-400/25'; statusClass = 'text-amber-300'; barName = 'status-bar-amber'; borderClass = 'border-amber-400/30';
-                } else if (riskLevel === 'HIGH') {
-                    glow = 'glow-error'; icon = 'gpp_bad'; textClass = 'text-error'; barClass = 'bg-error'; btnClass = 'glass-btn-error'; btnText = 'BLOCKED: CRITICAL'; border = 'border-error/30'; statusClass = 'text-error'; barName = 'status-bar-error'; borderClass = 'border-error/30';
-                }
-
-                window.commitDb[reportId] = {
-                    hash: shortHash,
-                    title: 'push to ' + branchName,
-                    branch: branchName,
-                    device: devId,
-                    riskLevel,
-                    confidence: conf,
-                    aiDesc: aiData.ai_recommendation || 'No recommendation provided.',
-                    aiSummary: aiData.ai_summary || '',
-                    status: `${riskLevel} Risk (${conf}%)`,
-                    statusClass,
-                    borderClass
-                };
-
-                const accId = 'acc-' + reportId;
-                const div = document.createElement('div');
-                div.className = `log-row log-card-spatial ${glow} rounded-xl glass-card p-3.5 sm:p-4 relative cursor-pointer overflow-hidden border border-white/10`;
-                div.onclick = () => window.openCommitInspection(reportId);
-
-                div.innerHTML = `
-                <div class="log-card-glare"></div>
-                <div class="${barName} absolute left-0 top-0 bottom-0 w-1.5 ${barClass} rounded-l shadow-[0_0_10px_currentColor] transition-all duration-300 pointer-events-none text-transparent"></div>
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 relative z-10 pl-1.5 sm:pl-2">
-                    <div class="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
-                        <div class="mt-0.5 p-1.5 sm:p-2 rounded-lg bg-white/5 ${textClass} border ${border} shrink-0"><span class="material-symbols-outlined text-base sm:text-lg">${icon}</span></div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                <span class="font-headline-sm text-sm sm:text-headline-sm text-on-surface font-semibold break-words">push to ${branchName}</span>
-                                <span class="px-2 py-0.5 rounded-full glass-pill text-primary border-primary/30 font-code-sm text-xs flex items-center gap-1 shrink-0"><span class="material-symbols-outlined text-xs">fork_right</span>${branchName}</span>
-                                <span class="text-outline font-code-sm text-xs shrink-0">${shortHash}</span>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 font-label-sm text-[0.6875rem] sm:text-label-sm text-on-surface-variant">
-                                <span class="flex items-center gap-1 text-tertiary"><span class="material-symbols-outlined text-sm shrink-0">terminal</span><span class="font-code-sm truncate max-w-[150px]">${devId}</span></span>
-                                <span class="hidden sm:inline">•</span><span>Cloud Synced</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-white/5 shrink-0">
-                        <button class="px-2 py-1 text-xs font-label-sm text-tertiary hover:underline flex items-center gap-0.5" onclick="event.stopPropagation(); window.toggleAccordion('${accId}');"><span>Risk summary</span><span class="material-symbols-outlined text-base transition-transform" id="chevron-${accId}">expand_more</span></button>
-                        <button class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-lg ${btnClass} ${textClass.replace('text-', 'text-')} font-label-md text-xs flex items-center gap-2 active:scale-95 shrink-0" onclick="event.stopPropagation(); window.openCommitInspection('${reportId}');"><span class="w-2 h-2 rounded-full ${barClass} animate-pulse shadow-[0_0_8px_currentColor]"></span><span class="text-white">${btnText}</span></button>
-                    </div>
-                </div>
-                <div class="hidden mt-3 sm:mt-4 pt-3 border-t border-white/10 font-body-sm text-body-sm relative z-10 pl-1.5 sm:pl-2" id="${accId}" onclick="event.stopPropagation();">
-                    <div class="rounded-xl glass-card p-3 sm:p-4 border-tertiary/25 space-y-2.5">
-                        <div class="flex flex-col xs:flex-row xs:items-center justify-between text-xs font-label-sm ${statusClass} gap-1"><span class="flex items-center gap-1.5 font-semibold"><span class="material-symbols-outlined text-sm">smart_toy</span>Autonomous Pre-Commit Check</span><span class="font-bold">AI Confidence Score: ${conf}%</span></div>
-                        <p class="text-on-surface-variant font-code-sm text-xs sm:text-code-sm leading-relaxed break-words">${aiData.ai_recommendation || 'No data provided.'}</p>
-                    </div>
-                </div>
-                `;
-
-                container.appendChild(div);
-                attach3DTiltToRow(div);
-            });
-
-            if (renderedCount === 0) {
-                container.innerHTML = '<div class="text-center py-10 text-outline">No telemetry matches the current filters.</div>';
-            }
-
-            if (renderedCount > 0) {
-                const avgScore = totalConfidence / renderedCount;
-                document.getElementById('avg-gate-footer').innerText = Math.floor(100 + (100 - avgScore) * 1.5);
-            }
-        }
-
-        // --- 4. START LIVE LISTENER ---
-        const q = query(collection(db, "reports"), orderBy("timestamp", "desc"));
-
-        onSnapshot(q, (snapshot) => {
-            globalSnapshotData = [];
-            window.knownDevices.clear();
-            window.knownProjects.clear();
-
-            let latestUserId = "Awaiting telemetry...";
-
-            snapshot.forEach((doc) => {
-                const data = doc.data();
-                globalSnapshotData.push(doc);
-
-                if (data.device_id) {
-                    window.knownDevices.set(data.device_id, {
-                        os: data.os_type || 'Unknown OS',
-                        user_id: data.user_id || 'Unknown User'
-                    });
-                }
-                if (data.user_id) latestUserId = data.user_id;
-            });
-
-            const userIdEl = document.getElementById('profile-user-id');
-            if (userIdEl) userIdEl.innerText = latestUserId;
-
-            updateProjectsGrid(globalSnapshotData);
-            updateDeviceFilterTabs();
-            renderProfileDevices();
-            renderLogs();
+      card.addEventListener('mousemove', (e) => {
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (framePending) return;
+        framePending = true;
+        requestAnimationFrame(() => {
+          framePending = false;
+          const r = card.getBoundingClientRect();
+          const x = lastX - r.left;
+          const y = lastY - r.top;
+          const rx = ((y - r.height / 2) / (r.height / 2)) * -7;
+          const ry = ((x - r.width / 2) / (r.width / 2)) * 7;
+          card.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`;
+          if (glare) {
+            glare.style.opacity = '1';
+            glare.style.background = `radial-gradient(circle at ${x}px ${y}px, var(--pf-glare) 0%, transparent 70%)`;
+          }
         });
-    </script>
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+        if (glare) glare.style.opacity = '0';
+      });
+    }
+
+    function attach3DTiltToRow(row) {
+      if (prefersReducedMotion || !finePointerHover.matches) return;
+      const glare = row.querySelector('.log-card-glare');
+      let framePending = false;
+      let lastX = 0, lastY = 0;
+
+      row.addEventListener('mousemove', (e) => {
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (framePending) return;
+        framePending = true;
+        requestAnimationFrame(() => {
+          framePending = false;
+          const rect = row.getBoundingClientRect();
+          const x = lastX - rect.left;
+          const y = lastY - rect.top;
+          const cx = rect.width / 2;
+          const cy = rect.height / 2;
+          const rx = ((y - cy) / cy) * -2.5;
+          const ry = ((x - cx) / cx) * 2;
+          row.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(6px)`;
+          if (glare) {
+            glare.style.opacity = '1';
+            glare.style.background = `radial-gradient(circle at ${x}px ${y}px, var(--pf-glare) 0%, transparent 65%)`;
+          }
+        });
+      });
+
+      row.addEventListener('mouseleave', () => {
+        row.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+        if (glare) glare.style.opacity = '0';
+      });
+    }
+
+    // =========================================================================
+    // LOGS & PROJECTS (Live Firestore Data + Timestamps)
+    // =========================================================================
+    function parseTimestamp(ts) {
+      if (!ts) return null;
+      if (typeof ts.toDate === 'function') return ts.toDate();
+      if (typeof ts.seconds === 'number') return new Date(ts.seconds * 1000);
+      const d = new Date(ts);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatTimestamp(ts) {
+      const d = parseTimestamp(ts);
+      if (!d) return 'Timestamp unavailable';
+      const datePart = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' });
+      const timePart = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+      return `${datePart}, ${timePart}`;
+    }
+
+    function parsePopup(raw) {
+      if (!raw) return {};
+      if (typeof raw === 'string') {
+        try { return JSON.parse(raw); } catch { return {}; }
+      }
+      return raw;
+    }
+
+    function updateProjectsGrid() {
+      const container = document.getElementById('project-grid-container');
+      const badge = document.getElementById('monitored-projects-badge');
+      container.innerHTML = '';
+
+      if (state.knownProjects.size === 0) {
+        badge.textContent = '0 Monitored';
+        const empty = document.createElement('div');
+        empty.className = 'col-span-full text-center py-6 text-sm';
+        empty.style.color = 'var(--pf-ink-muted)';
+        empty.textContent = state.firestoreError
+          ? `Unable to load projects from Firestore (${state.firestoreError}).`
+          : 'Awaiting your first project telemetry... Run `git push` to register a repository.';
+        container.appendChild(empty);
+        return;
+      }
+
+      badge.textContent = `${state.knownProjects.size} Monitored`;
+
+      const statsMap = new Map();
+      state.knownProjects.forEach(p => statsMap.set(p, { totalRuns: 0, passes: 0, latestRisk: 'LOW' }));
+
+      state.allReports.forEach(d => {
+        const proj = d.project_name || 'preflight-ai';
+        if (!statsMap.has(proj)) statsMap.set(proj, { totalRuns: 0, passes: 0, latestRisk: 'LOW' });
+        const s = statsMap.get(proj);
+        s.totalRuns++;
+        const popup = parsePopup(d.popup);
+        const risk = popup.risk_level || 'LOW';
+        if (risk === 'LOW') s.passes++;
+        if (risk === 'HIGH') s.latestRisk = 'HIGH';
+        else if (risk === 'MEDIUM' && s.latestRisk !== 'HIGH') s.latestRisk = 'MEDIUM';
+      });
+
+      statsMap.forEach((stats, projName) => {
+        const passRate = stats.totalRuns > 0 ? Math.round((stats.passes / stats.totalRuns) * 100) : 100;
+        const isActive = state.activeProjectFilter === projName;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pf-card project-card-3d pf-focus rounded-xl p-4 sm:p-5 text-left flex flex-col justify-between gap-4 cursor-pointer';
+        if (isActive) {
+          btn.style.borderColor = 'var(--pf-accent)';
+          btn.style.backgroundColor = 'var(--pf-accent-soft)';
+        }
+
+        const glare = document.createElement('div');
+        glare.className = 'card-glare';
+
+        const pill = stats.latestRisk === 'HIGH'
+          ? ['var(--pf-danger-soft)', 'var(--pf-danger)', 'CRITICAL']
+          : stats.latestRisk === 'MEDIUM'
+            ? ['var(--pf-warn-soft)', 'var(--pf-warn)', 'RISK']
+            : ['var(--pf-pass-soft)', 'var(--pf-pass)', 'PASSED'];
+
+        const top = document.createElement('div');
+        top.className = 'flex items-start justify-between gap-2 w-full card-parallax-layer-high';
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'text-base font-semibold truncate';
+        titleEl.style.color = 'var(--pf-ink)';
+        titleEl.textContent = projName;
+
+        const pillEl = document.createElement('span');
+        pillEl.className = 'px-2 py-0.5 rounded-full text-xs pf-mono font-semibold shrink-0';
+        pillEl.style.backgroundColor = pill[0];
+        pillEl.style.color = pill[1];
+        pillEl.textContent = pill[2];
+
+        top.append(titleEl, pillEl);
+
+        const bottom = document.createElement('div');
+        bottom.className = 'pt-3 border-t grid grid-cols-2 gap-2 pf-mono text-xs w-full card-parallax-layer-low';
+        bottom.style.borderColor = 'var(--pf-border)';
+
+        const runs = document.createElement('div');
+        runs.innerHTML = `<span class="block text-[11px] font-sans" style="color: var(--pf-ink-muted);">Total Runs</span><span class="font-semibold text-sm" style="color: var(--pf-ink);">${stats.totalRuns}</span>`;
+
+        const rate = document.createElement('div');
+        rate.innerHTML = `<span class="block text-[11px] font-sans" style="color: var(--pf-ink-muted);">Pass Rate</span><span class="font-semibold text-sm" style="color: var(--pf-accent-2);">${passRate}%</span>`;
+
+        bottom.append(runs, rate);
+        btn.append(glare, top, bottom);
+
+        btn.addEventListener('click', () => {
+          state.activeProjectFilter = isActive ? 'all' : projName;
+          document.getElementById('active-project-label').textContent =
+            state.activeProjectFilter === 'all'
+              ? 'Streaming logs: All projects'
+              : `Streaming logs: ${projName} (isolated device feed)`;
+          renderLogsPage();
+        });
+
+        container.appendChild(btn);
+        attach3DTiltToProjectCard(btn);
+      });
+    }
+
+    function updateDeviceFilterTabs() {
+      const tabsContainer = document.getElementById('device-filter-tabs');
+      tabsContainer.innerHTML = '';
+
+      const makeTab = (deviceId, label, os) => {
+        const isActive = state.activeDeviceFilter === deviceId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pf-btn pf-focus px-3.5 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer';
+        btn.style.backgroundColor = isActive ? 'var(--pf-accent)' : 'var(--pf-surface-solid)';
+        btn.style.borderColor = isActive ? 'var(--pf-accent)' : 'var(--pf-border)';
+        btn.style.color = isActive ? 'var(--pf-accent-ink)' : 'var(--pf-ink)';
+
+        const textSpan = document.createElement('span');
+        textSpan.className = deviceId === 'all' ? 'font-semibold' : 'pf-mono font-medium';
+        textSpan.textContent = label;
+        btn.appendChild(textSpan);
+
+        if (os) {
+          const osSpan = document.createElement('span');
+          osSpan.className = 'opacity-80';
+          osSpan.textContent = os;
+          btn.appendChild(osSpan);
+        }
+
+        btn.addEventListener('click', () => {
+          state.activeDeviceFilter = deviceId;
+          renderLogsPage();
+        });
+        return btn;
+      };
+
+      tabsContainer.appendChild(makeTab('all', `All Devices (${state.knownDevices.size})`, ''));
+      state.knownDevices.forEach((details, deviceId) => {
+        tabsContainer.appendChild(makeTab(deviceId, deviceId, details.os !== 'Unknown OS' ? details.os : ''));
+      });
+    }
+
+    function renderLogs() {
+      const container = document.getElementById('log-feed-container');
+      container.innerHTML = '';
+
+      const filtered = state.allReports.filter(d => {
+        const projName = d.project_name || 'preflight-ai';
+        const devId = d.device_id || 'Unknown Device';
+        if (state.activeProjectFilter !== 'all' && projName !== state.activeProjectFilter) return false;
+        if (state.activeDeviceFilter !== 'all' && devId !== state.activeDeviceFilter) return false;
+        return true;
+      });
+
+      document.getElementById('total-scans-footer').textContent = `Scans: ${filtered.length}`;
+      const avgConf = filtered.length
+        ? Math.round(filtered.reduce((sum, d) => {
+            const p = parsePopup(d.popup);
+            return sum + (parseInt(p.confidence_percentage, 10) || 0);
+          }, 0) / filtered.length)
+        : 0;
+      document.getElementById('avg-confidence-footer').textContent = String(avgConf);
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-center py-10 text-sm';
+        empty.style.color = 'var(--pf-ink-muted)';
+        empty.textContent = state.allReports.length === 0
+          ? (state.firestoreError
+              ? `Firestore error: ${state.firestoreError}`
+              : 'No telemetry received yet. Run `git push` to intercept a commit.')
+          : 'No telemetry matches the current filters.';
+        container.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(data => {
+        const aiData = parsePopup(data.popup);
+        const riskLevel = aiData.risk_level || 'UNKNOWN';
+        const conf = aiData.confidence_percentage || 0;
+        const decision = data.user_decision || 'CONTINUED';
+        const isCancelled = decision === 'CANCELLED' || decision === 'ABORTED';
+        const projName = data.project_name || 'preflight-ai';
+        const branchName = data.branch || 'main';
+        const devId = data.device_id || 'Unknown Device';
+        const reportId = data.report_id || data._docId || 'unknown';
+
+        const glowClass = (riskLevel === 'HIGH' || isCancelled)
+          ? 'glow-error'
+          : riskLevel === 'MEDIUM'
+            ? 'glow-amber'
+            : 'glow-emerald';
+
+        const statusPalette = (riskLevel === 'HIGH' || isCancelled)
+          ? ['var(--pf-danger-soft)', 'var(--pf-danger)']
+          : riskLevel === 'MEDIUM'
+            ? ['var(--pf-warn-soft)', 'var(--pf-warn)']
+            : ['var(--pf-pass-soft)', 'var(--pf-pass)'];
+
+        const row = document.createElement('article');
+        row.className = `pf-card log-row log-card-spatial ${glowClass} rounded-xl p-3.5 sm:p-4 space-y-3 cursor-pointer pf-focus`;
+        row.tabIndex = 0;
+        row.setAttribute('role', 'button');
+        row.setAttribute('aria-label', `Inspect push to ${branchName} on ${projName}`);
+        row.addEventListener('click', () => openCommitInspection(data));
+        row.addEventListener('keydown', (e) => {
+          if (e.target === row && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            openCommitInspection(data);
+          }
+        });
+
+        const glare = document.createElement('div');
+        glare.className = 'log-card-glare';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex flex-col lg:flex-row lg:items-center justify-between gap-3 relative z-10';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-start gap-3 flex-1 min-w-0';
+
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'mt-0.5 p-2 rounded-lg border shrink-0';
+        iconWrap.style.backgroundColor = statusPalette[0];
+        iconWrap.style.borderColor = statusPalette[1];
+        iconWrap.style.color = statusPalette[1];
+        iconWrap.innerHTML = (riskLevel === 'HIGH' || isCancelled)
+          ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+          : riskLevel === 'MEDIUM'
+            ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+            : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+
+        const info = document.createElement('div');
+        info.className = 'flex-1 min-w-0';
+
+        const headline = document.createElement('div');
+        headline.className = 'flex flex-wrap items-center gap-2';
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'text-sm sm:text-base font-semibold';
+        titleSpan.style.color = 'var(--pf-ink)';
+        titleSpan.textContent = `push to ${branchName}`;
+
+        const branchPill = document.createElement('span');
+        branchPill.className = 'px-2 py-0.5 rounded-md border pf-mono text-xs';
+        branchPill.style.backgroundColor = 'var(--pf-surface-inset)';
+        branchPill.style.borderColor = 'var(--pf-border)';
+        branchPill.style.color = 'var(--pf-accent-2)';
+        branchPill.textContent = projName;
+
+        const hashSpan = document.createElement('span');
+        hashSpan.className = 'pf-mono text-xs';
+        hashSpan.style.color = 'var(--pf-ink-muted)';
+        hashSpan.textContent = `#${String(reportId).substring(0, 7)}`;
+
+        headline.append(titleSpan, branchPill, hashSpan);
+
+        const meta = document.createElement('div');
+        meta.className = 'flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs pf-mono';
+        meta.style.color = 'var(--pf-ink-muted)';
+
+        const devSpan = document.createElement('span');
+        devSpan.style.color = 'var(--pf-accent-2)';
+        devSpan.textContent = devId;
+
+        const timeSpan = document.createElement('time');
+        const parsed = parseTimestamp(data.timestamp);
+        if (parsed) timeSpan.dateTime = parsed.toISOString();
+        timeSpan.textContent = formatTimestamp(data.timestamp);
+
+        const riskMeta = document.createElement('span');
+        riskMeta.textContent = `${riskLevel} (${conf}%)`;
+
+        meta.append(devSpan, timeSpan, riskMeta);
+        info.append(headline, meta);
+        left.append(iconWrap, info);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center justify-between sm:justify-end gap-2.5 pt-2 lg:pt-0 border-t lg:border-t-0 shrink-0';
+        actions.style.borderColor = 'var(--pf-border)';
+
+        const summaryBtn = document.createElement('button');
+        summaryBtn.type = 'button';
+        summaryBtn.className = 'pf-btn pf-focus px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer';
+        summaryBtn.style.borderColor = 'var(--pf-border)';
+        summaryBtn.style.color = 'var(--pf-accent-2)';
+        summaryBtn.setAttribute('aria-expanded', 'false');
+        summaryBtn.textContent = 'Risk summary';
+
+        const statusBtn = document.createElement('button');
+        statusBtn.type = 'button';
+        statusBtn.className = 'pf-btn pf-focus px-3.5 py-1.5 rounded-lg border text-xs font-semibold pf-mono cursor-pointer';
+        statusBtn.style.backgroundColor = statusPalette[0];
+        statusBtn.style.borderColor = statusPalette[1];
+        statusBtn.style.color = statusPalette[1];
+        statusBtn.textContent = decision === 'CONTINUED' ? 'CONTINUED PUSH' : (decision === 'CANCELLED' ? 'CANCELLED PUSH' : decision);
+        statusBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openCommitInspection(data);
+        });
+
+        actions.append(summaryBtn, statusBtn);
+        topRow.append(left, actions);
+
+        const acc = document.createElement('div');
+        acc.className = 'hidden pt-3 border-t space-y-2 relative z-10';
+        acc.style.borderColor = 'var(--pf-border)';
+        acc.addEventListener('click', (e) => e.stopPropagation());
+
+        const accHead = document.createElement('div');
+        accHead.className = 'flex flex-wrap items-center justify-between gap-2 text-xs pf-mono';
+        accHead.style.color = statusPalette[1];
+
+        const accTitle = document.createElement('span');
+        accTitle.className = 'font-semibold';
+        accTitle.textContent = 'Autonomous Pre-Commit Check';
+
+        const accScore = document.createElement('span');
+        accScore.className = 'font-semibold';
+        accScore.textContent = `AI Confidence Score: ${conf}%`;
+
+        accHead.append(accTitle, accScore);
+
+        const accBody = document.createElement('p');
+        accBody.className = 'text-xs sm:text-sm leading-relaxed';
+        accBody.style.color = 'var(--pf-ink-muted)';
+        accBody.textContent = aiData.ai_recommendation || 'No recommendation provided.';
+
+        acc.append(accHead, accBody);
+
+        summaryBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = !acc.classList.contains('hidden');
+          acc.classList.toggle('hidden', isOpen);
+          summaryBtn.setAttribute('aria-expanded', String(!isOpen));
+        });
+
+        row.append(glare, topRow, acc);
+        container.appendChild(row);
+        attach3DTiltToRow(row);
+      });
+    }
+
+    function renderLogsPage() {
+      updateProjectsGrid();
+      updateDeviceFilterTabs();
+      renderLogs();
+      document.getElementById('navbar-active-nodes-text').textContent = `${state.knownDevices.size} Active Nodes Connected`;
+    }
+
+    // =========================================================================
+    // COMMIT INSPECTION MODAL
+    // =========================================================================
+    const inspectDialog = document.getElementById('commit-inspection-dialog');
+
+    function openCommitInspection(data) {
+      const aiData = parsePopup(data.popup);
+      const riskLevel = aiData.risk_level || 'UNKNOWN';
+      const conf = aiData.confidence_percentage || 0;
+      const decision = data.user_decision || 'CONTINUED';
+      const colorVar = (riskLevel === 'HIGH' || decision === 'CANCELLED')
+        ? 'var(--pf-danger)'
+        : riskLevel === 'MEDIUM'
+          ? 'var(--pf-warn)'
+          : 'var(--pf-pass)';
+
+      const reportId = data.report_id || data._docId || 'unknown';
+      const branchName = data.branch || 'main';
+
+      document.getElementById('inspect-modal-summary-box').classList.add('hidden');
+      document.getElementById('inspect-modal-hash').textContent = `#${String(reportId).substring(0, 7)}`;
+      document.getElementById('inspect-modal-timestamp').textContent = formatTimestamp(data.timestamp);
+      document.getElementById('inspect-modal-title').textContent = `push to ${branchName}`;
+      document.getElementById('inspect-modal-branch').textContent = branchName;
+      document.getElementById('inspect-modal-device').textContent = data.device_id || 'Unknown Device';
+      document.getElementById('inspect-modal-project').textContent = data.project_name || 'preflight-ai';
+
+      const statusEl = document.getElementById('inspect-modal-status');
+      statusEl.textContent = `${riskLevel} Risk (${conf}%)`;
+      statusEl.style.color = colorVar;
+
+      document.getElementById('inspect-modal-ai-box').style.borderColor = colorVar;
+      const aiHeader = document.getElementById('inspect-modal-ai-header-text');
+      aiHeader.textContent = `Autonomous Pre-Commit Check: ${riskLevel} Risk (${conf}%)`;
+      aiHeader.style.color = colorVar;
+
+      document.getElementById('inspect-modal-ai-desc').textContent = aiData.ai_recommendation || 'No recommendation provided.';
+      document.getElementById('inspect-modal-ai-summary-text').textContent = aiData.ai_summary || 'Detailed AI summary not available for this commit.';
+      inspectDialog.showModal();
+    }
+
+    document.getElementById('inspect-toggle-summary-btn').addEventListener('click', () => {
+      document.getElementById('inspect-modal-summary-box').classList.toggle('hidden');
+    });
+    document.getElementById('inspect-close-btn').addEventListener('click', () => inspectDialog.close());
+    inspectDialog.addEventListener('click', (e) => { if (e.target === inspectDialog) inspectDialog.close(); });
+
+    // =========================================================================
+    // USEFUL COMMANDS
+    // =========================================================================
+    function renderCommands(filterText = '') {
+      const grid = document.getElementById('commands-grid');
+      grid.innerHTML = '';
+      const q = filterText.trim().toLowerCase();
+      const filtered = USEFUL_COMMANDS.filter(item =>
+        !q || item.cmd.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q) || item.category.toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'col-span-full pf-card rounded-2xl p-8 text-center text-sm';
+        empty.style.color = 'var(--pf-ink-muted)';
+        empty.textContent = `No commands matching "${filterText}".`;
+        grid.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(item => {
+        const card = document.createElement('article');
+        card.className = 'pf-card project-card-3d rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0';
+
+        const glare = document.createElement('div');
+        glare.className = 'card-glare';
+
+        const head = document.createElement('div');
+        head.className = 'flex items-center justify-between gap-2 relative z-10 card-parallax-layer-high';
+
+        const cat = document.createElement('span');
+        cat.className = 'text-xs font-medium px-2.5 py-0.5 rounded-md border';
+        cat.style.backgroundColor = 'var(--pf-surface-inset)';
+        cat.style.borderColor = 'var(--pf-border)';
+        cat.style.color = 'var(--pf-ink-muted)';
+        cat.textContent = item.category;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'pf-btn pf-focus min-w-[4.75rem] px-3 py-1 rounded-lg border text-xs font-medium text-center cursor-pointer';
+        copyBtn.style.borderColor = 'var(--pf-border)';
+        copyBtn.style.color = 'var(--pf-ink)';
+        copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(item.cmd);
+            copyBtn.textContent = 'Copied';
+            copyBtn.style.borderColor = 'var(--pf-pass)';
+            copyBtn.style.color = 'var(--pf-pass)';
+          } catch {
+            copyBtn.textContent = 'Select text';
+          }
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+            copyBtn.style.borderColor = 'var(--pf-border)';
+            copyBtn.style.color = 'var(--pf-ink)';
+          }, 1400);
+        });
+
+        head.append(cat, copyBtn);
+
+        const code = document.createElement('pre');
+        code.className = 'pf-mono text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border overflow-x-auto relative z-10 card-parallax-layer-high';
+        code.style.backgroundColor = 'var(--pf-surface-inset)';
+        code.style.borderColor = 'var(--pf-border)';
+        code.style.color = 'var(--pf-accent)';
+        code.textContent = item.cmd;
+
+        const desc = document.createElement('p');
+        desc.className = 'text-xs sm:text-sm leading-relaxed relative z-10 card-parallax-layer-low';
+        desc.style.color = 'var(--pf-ink-muted)';
+        desc.textContent = item.desc;
+
+        card.append(glare, head, code, desc);
+        grid.appendChild(card);
+        attach3DTiltToProjectCard(card);
+      });
+    }
+
+    document.getElementById('cmd-search').addEventListener('input', (e) => renderCommands(e.target.value));
+
+    // =========================================================================
+    // PROFILE PORTAL OVERLAY + REAL FIRESTORE DEVICE DISCONNECT
+    // =========================================================================
+    const profileOverlay = document.getElementById('profile-overlay');
+    const profileVortex = document.getElementById('profile-vortex-stage');
+    const profileLoading = document.getElementById('profile-loading-state');
+    const profileCard = document.getElementById('profile-card');
+    let profileTimer = null;
+
+    function renderProfileDevices() {
+      const listContainer = document.getElementById('profile-devices-list');
+      const countEl = document.getElementById('profile-active-devices-count');
+
+      countEl.textContent = String(state.knownDevices.size);
+      listContainer.innerHTML = '';
+
+      if (state.knownDevices.size === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-center text-xs py-3';
+        empty.style.color = 'var(--pf-ink-muted)';
+        empty.textContent = 'No active devices detected yet. Run `preflight run-hook` to sync.';
+        listContainer.appendChild(empty);
+        return;
+      }
+
+      state.knownDevices.forEach((details, deviceId) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-lg border';
+        row.style.backgroundColor = 'var(--pf-surface-solid)';
+        row.style.borderColor = 'var(--pf-border)';
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0';
+
+        const top = document.createElement('div');
+        top.className = 'flex items-center gap-2 flex-wrap';
+
+        const idSpan = document.createElement('span');
+        idSpan.className = 'pf-mono text-xs font-semibold';
+        idSpan.style.color = 'var(--pf-ink)';
+        idSpan.textContent = deviceId;
+
+        const osSpan = document.createElement('span');
+        osSpan.className = 'text-xs px-1.5 py-0.5 rounded border';
+        osSpan.style.borderColor = 'var(--pf-border)';
+        osSpan.style.color = 'var(--pf-accent-2)';
+        osSpan.textContent = details.os || 'Unknown OS';
+
+        top.append(idSpan, osSpan);
+
+        const sub = document.createElement('div');
+        sub.className = 'pf-mono text-[11px] mt-0.5 truncate';
+        sub.style.color = 'var(--pf-ink-muted)';
+        sub.textContent = `User: ${details.user_id || 'Unknown User'} · Last sync ${details.last_seen || 'Synced'}`;
+
+        info.append(top, sub);
+
+        const discBtn = document.createElement('button');
+        discBtn.type = 'button';
+        discBtn.className = 'pf-btn pf-focus px-2.5 py-1 rounded-lg border text-xs font-medium shrink-0 cursor-pointer';
+        discBtn.style.borderColor = 'var(--pf-border)';
+        discBtn.style.color = 'var(--pf-danger)';
+        discBtn.textContent = 'Disconnect';
+        discBtn.addEventListener('click', () => {
+          state.pendingDisconnectId = deviceId;
+          document.getElementById('profile-disconnect-target').textContent = deviceId;
+          document.getElementById('profile-disconnect-confirm').classList.remove('hidden');
+        });
+
+        row.append(info, discBtn);
+        listContainer.appendChild(row);
+      });
+    }
+
+    function openProfile() {
+      renderProfileDevices();
+      document.getElementById('profile-disconnect-confirm').classList.add('hidden');
+      profileOverlay.classList.remove('is-closed', 'opacity-0', 'pointer-events-none');
+      profileOverlay.classList.add('opacity-100');
+      profileVortex.style.opacity = '1';
+      profileLoading.classList.remove('hidden');
+      profileCard.classList.add('hidden', 'scale-95');
+      profileCard.classList.remove('scale-100');
+      window.dispatchEvent(new CustomEvent('pf-profilechange', { detail: { open: true } }));
+
+      clearTimeout(profileTimer);
+      const delay = prefersReducedMotion ? 150 : 2200;
+      profileTimer = setTimeout(() => {
+        profileLoading.classList.add('hidden');
+        profileVortex.style.opacity = '0.3';
+        profileCard.classList.remove('hidden');
+        setTimeout(() => {
+          profileCard.classList.remove('scale-95');
+          profileCard.classList.add('scale-100');
+          document.getElementById('profile-close-btn').focus();
+        }, 40);
+      }, delay);
+    }
+
+    function closeProfile() {
+      clearTimeout(profileTimer);
+      profileOverlay.classList.remove('opacity-100');
+      profileOverlay.classList.add('opacity-0', 'pointer-events-none', 'is-closed');
+      window.dispatchEvent(new CustomEvent('pf-profilechange', { detail: { open: false } }));
+    }
+
+    document.getElementById('profile-btn').addEventListener('click', openProfile);
+    document.getElementById('profile-close-btn').addEventListener('click', closeProfile);
+    document.getElementById('profile-return-btn').addEventListener('click', closeProfile);
+    profileOverlay.addEventListener('click', (e) => { if (e.target === profileOverlay) closeProfile(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !profileOverlay.classList.contains('is-closed')) closeProfile();
+    });
+
+    document.getElementById('profile-disconnect-cancel').addEventListener('click', () => {
+      state.pendingDisconnectId = null;
+      document.getElementById('profile-disconnect-confirm').classList.add('hidden');
+    });
+
+    document.getElementById('profile-disconnect-confirm-btn').addEventListener('click', async () => {
+      const targetId = state.pendingDisconnectId;
+      if (!targetId) return;
+      const confirmBtn = document.getElementById('profile-disconnect-confirm-btn');
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Disconnecting...';
+
+      try {
+        const snapshot = await getDocs(query(collection(db, "reports")));
+        const deletes = [];
+        snapshot.forEach((d) => {
+          if (d.data().device_id === targetId) {
+            deletes.push(deleteDoc(doc(db, "reports", d.id)));
+          }
+        });
+        await Promise.all(deletes);
+        state.knownDevices.delete(targetId);
+        if (state.activeDeviceFilter === targetId) state.activeDeviceFilter = 'all';
+        state.pendingDisconnectId = null;
+        document.getElementById('profile-disconnect-confirm').classList.add('hidden');
+        renderProfileDevices();
+        renderLogsPage();
+      } catch (err) {
+        console.error("Failed to disconnect device:", err);
+        confirmBtn.textContent = 'Retry';
+      } finally {
+        confirmBtn.disabled = false;
+        if (state.pendingDisconnectId === null) confirmBtn.textContent = 'Disconnect';
+      }
+    });
+
+    // About Us interactions
+    document.querySelectorAll('#about-pillars-grid .project-card-3d').forEach(card => attach3DTiltToProjectCard(card));
+    const aboutCopyEmailBtn = document.getElementById('about-copy-email-btn');
+    if (aboutCopyEmailBtn) {
+      aboutCopyEmailBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText('Aaryan19chavan@gmail.com');
+          aboutCopyEmailBtn.textContent = 'Copied';
+          aboutCopyEmailBtn.style.borderColor = 'var(--pf-pass)';
+          aboutCopyEmailBtn.style.color = 'var(--pf-pass)';
+        } catch {
+          aboutCopyEmailBtn.textContent = 'Aaryan19chavan@gmail.com';
+        }
+        setTimeout(() => {
+          aboutCopyEmailBtn.textContent = 'Copy Email';
+          aboutCopyEmailBtn.style.borderColor = 'var(--pf-border)';
+          aboutCopyEmailBtn.style.color = 'var(--pf-ink)';
+        }, 1400);
+      });
+    }
+
+    // =========================================================================
+    // SYNC INJECTED LOCAL LOGS + START LIVE FIRESTORE LISTENER
+    // =========================================================================
+    function ingestReportsList(reportsList) {
+      state.allReports = reportsList;
+      state.knownDevices.clear();
+      state.knownProjects.clear();
+
+      let latestUserId = localCfg.user_id || 'Awaiting telemetry...';
+      reportsList.forEach(data => {
+        const proj = data.project_name || 'preflight-ai';
+        state.knownProjects.add(proj);
+        if (data.device_id) {
+          const prev = state.knownDevices.get(data.device_id);
+          if (!prev) {
+            state.knownDevices.set(data.device_id, {
+              os: data.os_type || (localCfg.device_id === data.device_id ? localCfg.os_type : '') || 'Unknown OS',
+              user_id: data.user_id || 'Unknown User',
+              last_seen: formatTimestamp(data.timestamp)
+            });
+          }
+        }
+        if (data.user_id) latestUserId = data.user_id;
+      });
+
+      document.getElementById('profile-user-id').textContent = latestUserId;
+      renderLogsPage();
+      renderProfileDevices();
+    }
+
+    const localLogsData = window.INJECTED_LOCAL_LOGS || [];
+    if (localLogsData.length > 0) {
+      ingestReportsList(localLogsData);
+      localLogsData.forEach(async (log) => {
+        try {
+          if (log && log.report_id) {
+            await setDoc(doc(db, "reports", String(log.report_id)), log, { merge: true });
+          }
+        } catch (e) {
+          console.error("Failed to sync local log to Firestore:", e);
+        }
+      });
+    }
+
+    const reportsQuery = query(collection(db, "reports"), orderBy("timestamp", "desc"));
+    onSnapshot(reportsQuery, (snapshot) => {
+      state.firestoreError = null;
+      document.getElementById('firestore-sync-status').textContent = 'Telemetry Buffer: Synced';
+      document.getElementById('firestore-conn-badge').textContent = 'Firestore Live';
+
+      const rows = [];
+      snapshot.forEach((d) => {
+        rows.push({ _docId: d.id, ...d.data() });
+      });
+      ingestReportsList(rows);
+    }, (error) => {
+      console.error("Firestore onSnapshot error:", error);
+      state.firestoreError = error?.message || 'Connection failed';
+      document.getElementById('firestore-sync-status').textContent = 'Telemetry Buffer: Offline / Error';
+      document.getElementById('firestore-conn-badge').textContent = 'Offline';
+      renderLogsPage();
+    });
+
+    // Bootstrap UI
+    applyTheme('dark');
+    renderCommands();
+    preloadDefaultSequence();
+    const initialPage = location.hash.replace('#', '');
+    switchPage(['home', 'logs', 'commands', 'about'].includes(initialPage) ? initialPage : 'home', false);
+  </script>
+
+  <!-- THREE.JS MODULE (3D Ambient Scene + 3D Golden Vortex Particle Portal) -->
+  <script type="module">
+    import * as THREE from 'three';
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reducedMotion) {
+      const bgCanvas = document.getElementById('three-bg-canvas');
+      const bgRenderer = new THREE.WebGLRenderer({ canvas: bgCanvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+      bgRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      bgRenderer.setSize(window.innerWidth, window.innerHeight);
+
+      const bgScene = new THREE.Scene();
+      const bgCamera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+      bgCamera.position.set(0, 1.5, 9);
+
+      const particleCount = 160;
+      const pPos = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 22;
+        pPos[i * 3 + 1] = (Math.random() - 0.5) * 14;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0xeab308, size: 0.08, transparent: true, opacity: 0.42 });
+      const stars = new THREE.Points(pGeo, pMat);
+      bgScene.add(stars);
+
+      const gridHelper = new THREE.GridHelper(32, 24, 0x38bdf8, 0x2b303c);
+      gridHelper.position.y = -3.8;
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.22;
+      bgScene.add(gridHelper);
+
+      let mouseX = 0, mouseY = 0;
+      window.addEventListener('pointermove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 1.2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 0.8;
+      }, { passive: true });
+
+      window.addEventListener('pf-themechange', (e) => {
+        const isDark = e.detail.theme === 'dark';
+        pMat.color.setHex(isDark ? 0xeab308 : 0xb45309);
+        pMat.opacity = isDark ? 0.42 : 0.28;
+        gridHelper.material.opacity = isDark ? 0.20 : 0.10;
+      });
+
+      let bgActive = !bgCanvas.classList.contains('hidden');
+      window.addEventListener('pf-pagechange', (e) => {
+        bgActive = e.detail.page !== 'home';
+      });
+
+      const vortexCanvas = document.getElementById('three-profile-canvas');
+      const vortexRenderer = new THREE.WebGLRenderer({ canvas: vortexCanvas, alpha: true, antialias: true });
+      vortexRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      vortexRenderer.setSize(window.innerWidth, window.innerHeight);
+
+      const vortexScene = new THREE.Scene();
+      const vortexCamera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+      vortexCamera.position.set(0, 0, 7.5);
+
+      const spiralCount = 900;
+      const sPos = new Float32Array(spiralCount * 3);
+      const sCol = new Float32Array(spiralCount * 3);
+      const cGold = new THREE.Color(0xfbbf24);
+      const cWarm = new THREE.Color(0xfef3c7);
+
+      for (let i = 0; i < spiralCount; i++) {
+        const arm = i % 3;
+        const t = (i / spiralCount) * 14;
+        const radius = 0.25 + t * 0.42;
+        const angle = t * 1.45 + (arm * Math.PI * 2) / 3;
+        sPos[i * 3] = Math.cos(angle) * radius + (Math.random() - 0.5) * 0.18;
+        sPos[i * 3 + 1] = Math.sin(angle) * radius + (Math.random() - 0.5) * 0.18;
+        sPos[i * 3 + 2] = -t * 0.85 + (Math.random() - 0.5) * 0.4;
+
+        const mix = cGold.clone().lerp(cWarm, Math.max(0, 1 - t / 10));
+        sCol[i * 3] = mix.r;
+        sCol[i * 3 + 1] = mix.g;
+        sCol[i * 3 + 2] = mix.b;
+      }
+
+      const spiralGeo = new THREE.BufferGeometry();
+      spiralGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+      spiralGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
+      const spiralMat = new THREE.PointsMaterial({
+        size: 0.085,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const spiralPoints = new THREE.Points(spiralGeo, spiralMat);
+      vortexScene.add(spiralPoints);
+
+      const torus1 = new THREE.Mesh(
+        new THREE.TorusGeometry(2.1, 0.018, 12, 96),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.45 })
+      );
+      const torus2 = new THREE.Mesh(
+        new THREE.TorusGeometry(3.2, 0.015, 12, 96),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.30 })
+      );
+      vortexScene.add(torus1, torus2);
+
+      let profileOpen = false;
+      window.addEventListener('pf-profilechange', (e) => { profileOpen = e.detail.open; });
+
+      window.addEventListener('resize', () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        bgCamera.aspect = w / h;
+        bgCamera.updateProjectionMatrix();
+        bgRenderer.setSize(w, h);
+
+        vortexCamera.aspect = w / h;
+        vortexCamera.updateProjectionMatrix();
+        vortexRenderer.setSize(w, h);
+      }, { passive: true });
+
+      const timer = new THREE.Timer();
+      timer.connect(document);
+
+      function renderThreeLoop() {
+        timer.update();
+        const dt = timer.getDelta();
+
+        if (bgActive && !profileOpen) {
+          stars.rotation.y += dt * 0.035;
+          bgCamera.position.x += (mouseX - bgCamera.position.x) * 0.04;
+          bgCamera.position.y += (1.5 - mouseY - bgCamera.position.y) * 0.04;
+          bgCamera.lookAt(0, 0, 0);
+          bgRenderer.render(bgScene, bgCamera);
+        }
+
+        if (profileOpen) {
+          spiralPoints.rotation.z -= dt * 0.55;
+          torus1.rotation.z += dt * 0.4;
+          torus1.rotation.x = Math.sin(timer.getElapsed() * 0.6) * 0.18;
+          torus2.rotation.z -= dt * 0.28;
+          torus2.rotation.y = Math.cos(timer.getElapsed() * 0.5) * 0.18;
+          vortexRenderer.render(vortexScene, vortexCamera);
+        }
+      }
+
+      bgRenderer.setAnimationLoop(renderThreeLoop);
+    }
+  </script>
 </body>
 </html>

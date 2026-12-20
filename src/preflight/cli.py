@@ -1,4 +1,5 @@
 import json
+import shutil
 import tkinter as tk
 import webbrowser
 from pathlib import Path
@@ -379,10 +380,25 @@ def run_hook():
         raise typer.Exit(code=1)
 
 
+def _sync_dashboard_assets(src_assets: Path, dst_assets: Path) -> None:
+    """Copies logo and scroll-animation assets to ~/.preflight/assets when missing or updated."""
+    if not src_assets.exists():
+        return
+    for src_file in src_assets.rglob("*"):
+        if not src_file.is_file():
+            continue
+        rel = src_file.relative_to(src_assets)
+        dst_file = dst_assets / rel
+        dst_file.parent.mkdir(parents=True, exist_ok=True)
+        if not dst_file.exists() or dst_file.stat().st_size != src_file.stat().st_size:
+            shutil.copy2(src_file, dst_file)
+
+
 @app.command()
 def dashboard():
     """Opens the live Preflight Telemetry Dashboard."""
-    fb_config_path = Path.home() / ".preflight" / "firebase.json"
+    preflight_dir = Path.home() / ".preflight"
+    fb_config_path = preflight_dir / "firebase.json"
 
     if not fb_config_path.exists():
         console.print("[red]✘ Database not configured. Please run `preflight init` first.[/red]")
@@ -391,16 +407,19 @@ def dashboard():
     with open(fb_config_path, "r", encoding="utf-8") as f:
         fb_config = json.load(f)
 
-    template_path = Path(__file__).parent / "templates" / "dashboard.html"
+    template_dir = Path(__file__).parent / "templates"
+    template_path = template_dir / "dashboard.html"
 
     if not template_path.exists():
         console.print("[red]✘ Dashboard template not found in installation.[/red]")
         raise typer.Exit(code=1)
 
+    _sync_dashboard_assets(template_dir / "assets", preflight_dir / "assets")
+
     with open(template_path, "r", encoding="utf-8") as f:
         html = f.read()
 
-    logs_path = Path.home() / ".preflight" / "logs.json"
+    logs_path = preflight_dir / "logs.json"
     logs_data = "[]"
     if logs_path.exists():
         try:
@@ -409,13 +428,30 @@ def dashboard():
         except Exception:
             logs_data = "[]"
 
+    safe_config = {}
+    config_path = preflight_dir / "config.json"
+    if config_path.exists():
+        try:
+            raw_cfg = json.loads(config_path.read_text(encoding="utf-8"))
+            safe_config = {
+                "user_id": raw_cfg.get("user_id", ""),
+                "device_id": raw_cfg.get("device_id", ""),
+                "device_name": raw_cfg.get("device_name", ""),
+                "os_type": raw_cfg.get("os_type", ""),
+                "llm_provider": raw_cfg.get("llm_provider", ""),
+                "llm_model": raw_cfg.get("llm_model") or raw_cfg.get("local_model") or "",
+            }
+        except Exception:
+            safe_config = {}
+
     html = html.replace("YOUR_API_KEY_HERE", fb_config.get("apiKey", ""))
     html = html.replace("YOUR_PROJECT_ID", fb_config.get("projectId", ""))
     html = html.replace("YOUR_SENDER_ID", fb_config.get("messagingSenderId", ""))
     html = html.replace("YOUR_APP_ID", fb_config.get("appId", ""))
     html = html.replace("window.INJECTED_LOCAL_LOGS = []; // WILL BE REPLACED BY PYTHON", f"window.INJECTED_LOCAL_LOGS = {logs_data};")
+    html = html.replace("window.PREFLIGHT_LOCAL_CONFIG = {}; // WILL BE REPLACED BY PYTHON", f"window.PREFLIGHT_LOCAL_CONFIG = {json.dumps(safe_config)};")
 
-    live_path = Path.home() / ".preflight" / "live_dashboard.html"
+    live_path = preflight_dir / "live_dashboard.html"
     with open(live_path, "w", encoding="utf-8") as f:
         f.write(html)
 
