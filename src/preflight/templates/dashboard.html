@@ -795,6 +795,18 @@
             </div>
           </div>
 
+          <div id="profile-rename-panel" class="hidden p-3 rounded-xl border space-y-2.5" style="background-color: var(--pf-surface-solid); border-color: var(--pf-accent);">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium" style="color: var(--pf-ink);">Rename device <code id="profile-rename-target" class="pf-mono font-semibold" style="color: var(--pf-accent-2);"></code></span>
+              <span class="text-[11px]" style="color: var(--pf-ink-muted);">Leave blank to reset</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="profile-rename-input" type="text" maxlength="32" placeholder="e.g. Acer Laptop, Desktop Rig" class="pf-focus flex-1 h-8 px-2.5 rounded-lg border text-xs" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-ink);" />
+              <button type="button" id="profile-rename-cancel" class="pf-btn pf-focus px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer" style="background-color: var(--pf-surface-inset); border-color: var(--pf-border); color: var(--pf-ink);">Cancel</button>
+              <button type="button" id="profile-rename-save" class="pf-btn pf-focus px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer" style="background-color: var(--pf-accent); color: var(--pf-accent-ink);">Save</button>
+            </div>
+          </div>
+
           <div id="profile-disconnect-confirm" class="hidden p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" style="background-color: var(--pf-danger-soft); border-color: var(--pf-danger);">
             <span class="text-xs font-medium" style="color: var(--pf-ink);">Disconnect <code id="profile-disconnect-target" class="pf-mono font-semibold"></code> and delete its Firestore telemetry?</span>
             <div class="flex items-center gap-2 shrink-0">
@@ -862,11 +874,48 @@
       activeProjectFilter: 'all',
       activeDeviceFilter: 'all',
       knownDevices: new Map(),
+      deviceAliases: new Map(),
       knownProjects: new Set(),
       allReports: [],
       pendingDisconnectId: null,
+      pendingRenameId: null,
       firestoreError: null
     };
+
+    const DEVICE_ALIAS_STORAGE_KEY = 'pf_device_aliases_v1';
+
+    function loadCachedAliases() {
+      try {
+        const raw = localStorage.getItem(DEVICE_ALIAS_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        Object.entries(parsed).forEach(([id, name]) => {
+          if (typeof name === 'string' && name.trim()) {
+            state.deviceAliases.set(id, name.trim());
+          }
+        });
+      } catch {
+        // Ignore storage errors under restricted file:// contexts
+      }
+    }
+
+    function saveCachedAliases() {
+      try {
+        localStorage.setItem(
+          DEVICE_ALIAS_STORAGE_KEY,
+          JSON.stringify(Object.fromEntries(state.deviceAliases))
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function getDeviceDisplayName(deviceId) {
+      if (!deviceId) return 'Unknown Device';
+      return state.deviceAliases.get(deviceId) || deviceId;
+    }
+
+    loadCachedAliases();
 
     const appEl = document.getElementById('pf-app');
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1377,7 +1426,9 @@
         btn.style.color = isActive ? 'var(--pf-accent-ink)' : 'var(--pf-ink)';
 
         const textSpan = document.createElement('span');
-        textSpan.className = deviceId === 'all' ? 'font-semibold' : 'pf-mono font-medium';
+        textSpan.className = deviceId === 'all'
+          ? 'font-semibold'
+          : (state.deviceAliases.has(deviceId) ? 'font-medium' : 'pf-mono font-medium');
         textSpan.textContent = label;
         btn.appendChild(textSpan);
 
@@ -1397,7 +1448,13 @@
 
       tabsContainer.appendChild(makeTab('all', `All Devices (${state.knownDevices.size})`, ''));
       state.knownDevices.forEach((details, deviceId) => {
-        tabsContainer.appendChild(makeTab(deviceId, deviceId, details.os !== 'Unknown OS' ? details.os : ''));
+        const tabBtn = makeTab(
+          deviceId,
+          getDeviceDisplayName(deviceId),
+          details.os !== 'Unknown OS' ? details.os : ''
+        );
+        tabBtn.title = deviceId;
+        tabsContainer.appendChild(tabBtn);
       });
     }
 
@@ -1522,7 +1579,8 @@
 
         const devSpan = document.createElement('span');
         devSpan.style.color = 'var(--pf-accent-2)';
-        devSpan.textContent = devId;
+        devSpan.textContent = getDeviceDisplayName(devId);
+        devSpan.title = devId;
 
         const timeSpan = document.createElement('time');
         const parsed = parseTimestamp(data.timestamp);
@@ -1627,13 +1685,18 @@
 
       const reportId = data.report_id || data._docId || 'unknown';
       const branchName = data.branch || 'main';
+      const devId = data.device_id || 'Unknown Device';
 
       document.getElementById('inspect-modal-summary-box').classList.add('hidden');
       document.getElementById('inspect-modal-hash').textContent = `#${String(reportId).substring(0, 7)}`;
       document.getElementById('inspect-modal-timestamp').textContent = formatTimestamp(data.timestamp);
       document.getElementById('inspect-modal-title').textContent = `push to ${branchName}`;
       document.getElementById('inspect-modal-branch').textContent = branchName;
-      document.getElementById('inspect-modal-device').textContent = data.device_id || 'Unknown Device';
+
+      const modalDeviceEl = document.getElementById('inspect-modal-device');
+      modalDeviceEl.textContent = getDeviceDisplayName(devId);
+      modalDeviceEl.title = devId;
+
       document.getElementById('inspect-modal-project').textContent = data.project_name || 'preflight-ai';
 
       const statusEl = document.getElementById('inspect-modal-status');
@@ -1738,7 +1801,7 @@
     document.getElementById('cmd-search').addEventListener('input', (e) => renderCommands(e.target.value));
 
     // =========================================================================
-    // PROFILE PORTAL OVERLAY + REAL FIRESTORE DEVICE DISCONNECT
+    // PROFILE PORTAL OVERLAY + REAL FIRESTORE DEVICE RENAME & DISCONNECT
     // =========================================================================
     const profileOverlay = document.getElementById('profile-overlay');
     const profileVortex = document.getElementById('profile-vortex-stage');
@@ -1774,10 +1837,12 @@
         const top = document.createElement('div');
         top.className = 'flex items-center gap-2 flex-wrap';
 
+        const hasAlias = state.deviceAliases.has(deviceId);
         const idSpan = document.createElement('span');
-        idSpan.className = 'pf-mono text-xs font-semibold';
+        idSpan.className = hasAlias ? 'text-xs font-semibold' : 'pf-mono text-xs font-semibold';
         idSpan.style.color = 'var(--pf-ink)';
-        idSpan.textContent = deviceId;
+        idSpan.textContent = getDeviceDisplayName(deviceId);
+        idSpan.title = deviceId;
 
         const osSpan = document.createElement('span');
         osSpan.className = 'text-xs px-1.5 py-0.5 rounded border';
@@ -1790,30 +1855,59 @@
         const sub = document.createElement('div');
         sub.className = 'pf-mono text-[11px] mt-0.5 truncate';
         sub.style.color = 'var(--pf-ink-muted)';
-        sub.textContent = `User: ${details.user_id || 'Unknown User'} · Last sync ${details.last_seen || 'Synced'}`;
+        sub.textContent = hasAlias
+          ? `${deviceId} · Last sync ${details.last_seen || 'Synced'}`
+          : `User: ${details.user_id || 'Unknown User'} · Last sync ${details.last_seen || 'Synced'}`;
 
         info.append(top, sub);
 
+        const btnGroup = document.createElement('div');
+        btnGroup.className = 'flex items-center gap-1.5 shrink-0';
+
+        const renameBtn = document.createElement('button');
+        renameBtn.type = 'button';
+        renameBtn.className = 'pf-btn pf-focus px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer';
+        renameBtn.style.borderColor = 'var(--pf-border)';
+        renameBtn.style.color = 'var(--pf-accent-2)';
+        renameBtn.textContent = 'Rename';
+        renameBtn.addEventListener('click', () => {
+          state.pendingDisconnectId = null;
+          document.getElementById('profile-disconnect-confirm').classList.add('hidden');
+          state.pendingRenameId = deviceId;
+          document.getElementById('profile-rename-target').textContent = deviceId;
+          const inputEl = document.getElementById('profile-rename-input');
+          inputEl.value = state.deviceAliases.get(deviceId) || '';
+          document.getElementById('profile-rename-panel').classList.remove('hidden');
+          inputEl.focus();
+          inputEl.select();
+        });
+
         const discBtn = document.createElement('button');
         discBtn.type = 'button';
-        discBtn.className = 'pf-btn pf-focus px-2.5 py-1 rounded-lg border text-xs font-medium shrink-0 cursor-pointer';
+        discBtn.className = 'pf-btn pf-focus px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer';
         discBtn.style.borderColor = 'var(--pf-border)';
         discBtn.style.color = 'var(--pf-danger)';
         discBtn.textContent = 'Disconnect';
         discBtn.addEventListener('click', () => {
+          state.pendingRenameId = null;
+          document.getElementById('profile-rename-panel').classList.add('hidden');
           state.pendingDisconnectId = deviceId;
-          document.getElementById('profile-disconnect-target').textContent = deviceId;
+          document.getElementById('profile-disconnect-target').textContent = getDeviceDisplayName(deviceId);
           document.getElementById('profile-disconnect-confirm').classList.remove('hidden');
         });
 
-        row.append(info, discBtn);
+        btnGroup.append(renameBtn, discBtn);
+        row.append(info, btnGroup);
         listContainer.appendChild(row);
       });
     }
 
     function openProfile() {
       renderProfileDevices();
+      state.pendingDisconnectId = null;
+      state.pendingRenameId = null;
       document.getElementById('profile-disconnect-confirm').classList.add('hidden');
+      document.getElementById('profile-rename-panel').classList.add('hidden');
       profileOverlay.classList.remove('is-closed', 'opacity-0', 'pointer-events-none');
       profileOverlay.classList.add('opacity-100');
       profileVortex.style.opacity = '1';
@@ -1851,6 +1945,62 @@
       if (e.key === 'Escape' && !profileOverlay.classList.contains('is-closed')) closeProfile();
     });
 
+    function closeRenamePanel() {
+      state.pendingRenameId = null;
+      document.getElementById('profile-rename-panel').classList.add('hidden');
+    }
+
+    async function saveDeviceRename() {
+      const targetId = state.pendingRenameId;
+      if (!targetId) return;
+
+      const inputEl = document.getElementById('profile-rename-input');
+      const saveBtn = document.getElementById('profile-rename-save');
+      const newName = inputEl.value.trim();
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      if (newName) {
+        state.deviceAliases.set(targetId, newName);
+      } else {
+        state.deviceAliases.delete(targetId);
+      }
+      saveCachedAliases();
+      renderProfileDevices();
+      renderLogsPage();
+
+      try {
+        if (newName) {
+          await setDoc(doc(db, "devices", targetId), {
+            device_id: targetId,
+            custom_name: newName,
+            updated_at: new Date().toISOString()
+          }, { merge: true });
+        } else {
+          await deleteDoc(doc(db, "devices", targetId));
+        }
+      } catch (err) {
+        console.warn("Saved device name locally; Firestore sync skipped:", err);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save';
+        closeRenamePanel();
+      }
+    }
+
+    document.getElementById('profile-rename-cancel').addEventListener('click', closeRenamePanel);
+    document.getElementById('profile-rename-save').addEventListener('click', saveDeviceRename);
+    document.getElementById('profile-rename-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveDeviceRename();
+      } else if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeRenamePanel();
+      }
+    });
+
     document.getElementById('profile-disconnect-cancel').addEventListener('click', () => {
       state.pendingDisconnectId = null;
       document.getElementById('profile-disconnect-confirm').classList.add('hidden');
@@ -1872,6 +2022,9 @@
           }
         });
         await Promise.all(deletes);
+        try { await deleteDoc(doc(db, "devices", targetId)); } catch {}
+        state.deviceAliases.delete(targetId);
+        saveCachedAliases();
         state.knownDevices.delete(targetId);
         if (state.activeDeviceFilter === targetId) state.activeDeviceFilter = 'all';
         state.pendingDisconnectId = null;
@@ -1969,6 +2122,19 @@
       document.getElementById('firestore-sync-status').textContent = 'Telemetry Buffer: Offline / Error';
       document.getElementById('firestore-conn-badge').textContent = 'Offline';
       renderLogsPage();
+    });
+
+    onSnapshot(collection(db, "devices"), (snapshot) => {
+      state.deviceAliases.clear();
+      snapshot.forEach((d) => {
+        const name = (d.data()?.custom_name || '').trim();
+        if (name) state.deviceAliases.set(d.id, name);
+      });
+      saveCachedAliases();
+      renderLogsPage();
+      renderProfileDevices();
+    }, (error) => {
+      console.warn("Firestore devices listener unavailable, using local aliases:", error?.message || error);
     });
 
     // Bootstrap UI
